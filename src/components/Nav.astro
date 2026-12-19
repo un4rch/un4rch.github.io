@@ -1,49 +1,50 @@
 ---
-// Fixed top nav: cursive logo + burger (placeholder for future drawer).
+// Weightless top navigation, chapter progress rail, and mobile full-screen drawer.
 ---
 
-<nav class="fixed top-0 inset-x-0 z-30 flex items-center justify-between px-6 py-5 md:px-10 md:py-6">
-  <a href="/" class="logo text-2xl md:text-3xl tracking-wide text-white/95 hover:text-white transition-colors">
-    Unai
-  </a>
-  <button type="button" class="burger" aria-label="Open menu">
-    <span></span>
-    <span></span>
-  </button>
-</nav>
+<header class="site-header">
+  <nav aria-label="Primary">
+    <a class="logo" href="#top">Unai</a>
+    <div class="nav-right">
+      <div class="links">
+        <a href="#about" data-sec="about" data-es="Sobre mí">About</a>
+        <a href="#skills" data-sec="skills" data-es="Competencias">Skills</a>
+        <a href="#projects" data-sec="projects" data-es="Proyectos">Projects</a>
+        <a href="#record" data-sec="record">Track record</a>
+        <a href="#education" data-sec="education" data-es="Formación">Education</a>
+        <a href="#contact" data-sec="contact" data-es="Contacto">Contact</a>
+      </div>
+      <button id="lang" type="button" aria-label="Switch language">ES</button>
+      <button
+        id="burger"
+        class="burger"
+        type="button"
+        aria-label="Open navigation menu"
+        aria-expanded="false"
+        aria-controls="mobile-drawer"
+      >
+        <span></span><span></span>
+      </button>
+    </div>
+  </nav>
+</header>
 
-<style>
-  .logo {
-    font-family: var(--font-script);
-    font-weight: 700;
-    letter-spacing: 0.01em;
-  }
-  .burger {
-    width: 36px;
-    height: 36px;
-    display: inline-flex;
-    flex-direction: column;
-    align-items: flex-end;
-    justify-content: center;
-    gap: 6px;
-    background: transparent;
-    border: 0;
-    cursor: pointer;
-  }
-  .burger span {
-    display: block;
-    height: 1.5px;
-    background: rgba(255, 255, 255, 0.85);
-    transition: width 0.25s ease, background-color 0.25s ease;
-  }
-  .burger span:nth-child(1) {
-    width: 24px;
-  }
-  .burger span:nth-child(2) {
-    width: 16px;
-  }
-  .burger:hover span {
-    background: #fff;
-    width: 24px;
-  }
-</style>
+<aside class="rail" aria-label="Chapter progress">
+  <div class="rail-track"><div class="rail-prog" id="rail-prog"></div></div>
+  <a href="#top" data-rail="top" class="active" aria-label="Hero"><i></i></a>
+  <a href="#about" data-rail="about" aria-label="About"><i></i></a>
+  <a href="#skills" data-rail="skills" aria-label="Skills"><i></i></a>
+  <a href="#projects" data-rail="projects" aria-label="Projects"><i></i></a>
+  <a href="#record" data-rail="record" aria-label="Track record"><i></i></a>
+  <a href="#education" data-rail="education" aria-label="Path"><i></i></a>
+  <a href="#contact" data-rail="contact" aria-label="Contact"><i></i></a>
+</aside>
+
+<div id="mobile-drawer" class="drawer" role="dialog" aria-modal="true" aria-label="Navigation" aria-hidden="true">
+  <a href="#about"><span class="num">01</span><span data-es="Sobre mí">About</span></a>
+  <a href="#skills"><span class="num">02</span><span data-es="Competencias">Skills</span></a>
+  <a href="#projects"><span class="num">03</span><span data-es="Proyectos">Projects</span></a>
+  <a href="#record"><span class="num">04</span><span>Track record</span></a>
+  <a href="#education"><span class="num">05</span><span data-es="Formación">Education</span></a>
+  <a href="#contact"><span class="num">06</span><span data-es="Contacto">Contact</span></a>
+</div>

@@ -1,14 +1,28 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import StarsBackground from "../components/StarsBackground.astro";
 import Nav from "../components/Nav.astro";
 import Hero from "../components/Hero.astro";
+import About from "../components/About.astro";
+import Skills from "../components/Skills.astro";
+import Projects from "../components/Projects.astro";
+import TrackRecord from "../components/TrackRecord.astro";
+import Path from "../components/Path.astro";
+import Contact from "../components/Contact.astro";
 ---
 
 <BaseLayout>
-  <StarsBackground />
   <Nav />
-  <main>
+  <main id="main-content">
     <Hero />
+    <About />
+    <Skills />
+    <Projects />
+    <TrackRecord />
+    <Path />
+    <Contact />
   </main>
 </BaseLayout>
+
+<script>
+  import "../scripts/portfolio";
+</script>
