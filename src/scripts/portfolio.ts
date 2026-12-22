@@ -887,11 +887,11 @@ function drawManifold(time: number): void {
   }
   const dAttack = dProj * smoothstep(0.6, 1, projW[1]);
   if (dAttack > 0.02) {
-    // Every 9 s: the model sees the truck, the patch appears, the model misses it
-    const s = ((time - attackT0) / 1000) % 9;
+    // 2 s each: the model sees the truck, then the patch appears and the model misses it
+    const s = ((time - attackT0) / 1000) % 4;
     drawAttackScene(x, (p) => project3D(...p, cx, cy, sc, cyaw, syaw, cpitch, spitch), {
       alpha: dAttack,
-      patch: calm ? 1 : smoothstep(2.8, 3.9, s) * (1 - smoothstep(8.3, 9, s)),
+      patch: calm ? 1 : smoothstep(1.7, 2.1, s) * (1 - smoothstep(3.6, 4, s)),
       travel: calm ? 0 : time * 0.0005,
       seen: lang === "en" ? "model: truck ahead" : "modelo: camión delante",
       missed: lang === "en" ? "model: clear road" : "modelo: vía libre",
