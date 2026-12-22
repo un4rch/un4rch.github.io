@@ -183,8 +183,8 @@ export const projects: Project[] = [
     link: { en: "View code", es: "Ver código" },
     title: { en: "Adversarial attacks on Openpilot", es: "Ataques adversarios contra Openpilot" },
     problem: {
-      en: "Can an image patch hide a car from a driving assistant?",
-      es: "¿Puede un parche ocultar un coche a un asistente de conducción?",
+      en: "Can a patch on the back of a truck hide it from a driving assistant?",
+      es: "¿Puede un parche en la trasera de un camión ocultarlo a un asistente de conducción?",
     },
     method: {
       en: "White-box and black-box attacks, with the CARLA simulator",

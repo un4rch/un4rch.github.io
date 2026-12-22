@@ -1,5 +1,6 @@
 import { cvPath, projects, type L10n, type Lang } from "../data/profile";
 import type { TrackRecord } from "../lib/ftmo";
+import { createAttackScene, roadPoint } from "./attack-scene";
 import { simulateChallenge } from "./record-viz";
 
 type DragKey = "skills" | "proj" | "record";
@@ -126,12 +127,13 @@ const PROJECT_CAPTIONS: L10n[] = [
     es: "<strong>PIPELINE MLOPS 3D</strong> · del repositorio a la inferencia gobernada",
   },
   {
-    en: "<strong>LOSS SURFACE 3D</strong> · gradient path of an attack · illustrative",
-    es: "<strong>SUPERFICIE DE PÉRDIDA 3D</strong> · ruta de un ataque por gradiente · ilustrativa",
+    en: "<strong>ADVERSARIAL PATCH</strong> · the goal: hide the truck from the model",
+    es: "<strong>PARCHE ADVERSARIO</strong> · el objetivo: que el modelo no vea el camión",
   },
 ];
 
 let activeProj = 0;
+let attackT0 = 0;
 const projW: [number, number] = [1, 0];
 
 function updateProjCaption(): void {
@@ -175,6 +177,7 @@ function renderProjects(): void {
     trigger.onclick = () => {
       if (activeProj === idx) return;
       activeProj = idx;
+      attackT0 = performance.now();
       $$<HTMLElement>("#proj-list .proj-row").forEach((r, k) => {
         r.classList.toggle("active", k === idx);
         r.querySelector<HTMLButtonElement>(".proj-trigger")?.setAttribute("aria-expanded", String(k === idx));
@@ -295,24 +298,7 @@ const PIPE_STAGES: [number, string][] = [
 const pipeRadius = (u: number): number =>
   PIPE_STAGES.reduce((sum, [s]) => sum + 0.27 * Math.exp(-((u - s) ** 2) * 60), 0.09);
 
-// Illustrative loss landscape and a real gradient descent over it
-const lossHeight = (u: number, v: number): number =>
-  0.72 * Math.exp(-((u + 0.5) ** 2 + (v + 0.3) ** 2) * 2.6) -
-  0.62 * Math.exp(-((u - 0.52) ** 2 + (v - 0.34) ** 2) * 2.8) +
-  0.05 * Math.sin(u * 5) * Math.cos(v * 4);
-const lossPoint = (u: number, v: number): [number, number, number] => [u * 1.05, 0.02 - lossHeight(u, v) * 0.95, v * 1.05];
-const attackPath: [number, number, number][] = [];
-{
-  let u = -0.42;
-  let v = -0.3;
-  for (let step = 0; step < 90; step++) {
-    if (step % 3 === 0) attackPath.push(lossPoint(u, v));
-    const gu = (lossHeight(u + 1e-3, v) - lossHeight(u - 1e-3, v)) / 2e-3;
-    const gv = (lossHeight(u, v + 1e-3) - lossHeight(u, v - 1e-3)) / 2e-3;
-    u -= gu * 0.035;
-    v -= gv * 0.035;
-  }
-}
+const drawAttackScene = createAttackScene(rng(7));
 
 {
   for (let r = 0; r < G; r++) {
@@ -345,8 +331,8 @@ const attackPath: [number, number, number][] = [];
       const pipeR = pipeRadius(u);
       setP("proj0", i, u * 1.18, Math.cos(ang) * pipeR, Math.sin(ang) * pipeR);
 
-      // 4) proj1 (Adversarial loss surface)
-      setP("proj1", i, ...lossPoint(u, v));
+      // 4) proj1 (Adversarial patch: the grid is the road)
+      setP("proj1", i, ...roadPoint(u, v));
 
       // 5) record (Track record)
       setP("record", i, ...challenge.point(r, c));
@@ -363,7 +349,6 @@ const attackPath: [number, number, number][] = [];
       setP("orbit", i, Math.cos(oAng) * oRad, Math.sin(oAng) * oRad * 0.92, oTilt);
     }
   }
-
 }
 
 // Scoped interactive 3D drag orbit per showcase
@@ -372,12 +357,8 @@ const dragState: Record<DragKey, { yaw: number; pitch: number }> = {
   proj: { yaw: 0, pitch: 0 },
   record: { yaw: 0, pitch: 0 },
 };
-// The Monte Carlo only reads from the front (time runs left to right), so it tilts and springs back
-const DRAG_LIMIT: Record<DragKey, { yaw: number; pitch: number }> = {
-  skills: { yaw: Infinity, pitch: 0.35 },
-  proj: { yaw: Infinity, pitch: 0.35 },
-  record: { yaw: 0.35, pitch: 0.14 },
-};
+// The Monte Carlo and the patch scene only read from one side, so they tilt and spring back
+const onlyTilts = (key: DragKey): boolean => key === "record" || (key === "proj" && activeProj === 1);
 const within = (v: number, limit: number): number => Math.max(-limit, Math.min(limit, v));
 let drag: { key: DragKey; x: number; y: number } | null = null;
 const dragTargets: [string, DragKey][] = [
@@ -395,8 +376,8 @@ dragTargets.forEach(([sel, key]) => {
   el.onpointermove = (e) => {
     if (!drag || drag.key !== key) return;
     const state = dragState[key];
-    state.yaw = within(state.yaw + (e.clientX - drag.x) * 0.0085, DRAG_LIMIT[key].yaw);
-    state.pitch = within(state.pitch + (e.clientY - drag.y) * 0.004, DRAG_LIMIT[key].pitch);
+    state.yaw = within(state.yaw + (e.clientX - drag.x) * 0.0085, onlyTilts(key) ? 0.35 : Infinity);
+    state.pitch = within(state.pitch + (e.clientY - drag.y) * 0.004, onlyTilts(key) ? 0.14 : 0.35);
     drag = { key, x: e.clientX, y: e.clientY };
     if (calm) drawManifold(performance.now());
   };
@@ -491,8 +472,8 @@ function chapterState(chapter: Chapter, w: number, h: number, time: number): Cha
   }
   if (chapter === "projects") {
     const s = slotRect(anchors.projects, 0.72, 0.54, Math.min(w, h) * 0.24);
-    const pitch = projW[0] * 0.2 + projW[1] * 0.5;
-    const yawBase = projW[0] * -0.24 + projW[1] * 0.3;
+    const pitch = projW[0] * 0.2 + projW[1] * -0.42;
+    const yawBase = projW[0] * -0.24 + projW[1] * -0.72;
     return {
       shape: "proj",
       cx: s.cx,
@@ -500,9 +481,9 @@ function chapterState(chapter: Chapter, w: number, h: number, time: number): Cha
       sc: s.sc * (narrow ? 0.96 : 1.02),
       yaw: yawBase + Math.sin(tSlow * 0.8) * 0.06 + dragState.proj.yaw,
       pitch: pitch + dragState.proj.pitch,
-      wireU: 1.0,
-      wireV: 1.0,
-      dotA: 0.2,
+      wireU: lerp(1, 0.4, projW[1]),
+      wireV: 1 - projW[1],
+      dotA: 0.2 * (1 - projW[1]),
     };
   }
   if (chapter === "record") {
@@ -651,9 +632,10 @@ function drawManifold(time: number): void {
   for (let k = 0; k < 2; k++) projW[k] += ((k === activeProj ? 1 : 0) - projW[k]) * (calm ? 1 : 0.11);
   for (let k = 0; k < 4; k++) peakBoost[k] += ((k === activePeak ? 1.28 : 1.0) - peakBoost[k]) * (calm ? 1 : 0.14);
 
-  if (drag?.key !== "record") {
-    dragState.record.yaw *= calm ? 0 : 0.9;
-    dragState.record.pitch *= calm ? 0 : 0.9;
+  for (const key of ["record", "proj"] as const) {
+    if (!onlyTilts(key) || drag?.key === key) continue;
+    dragState[key].yaw *= calm ? 0 : 0.9;
+    dragState[key].pitch *= calm ? 0 : 0.9;
   }
 
   // 1) Persistent deep-space dust
@@ -882,7 +864,7 @@ function drawManifold(time: number): void {
     }
   }
 
-  // 7) Projects: pipeline stages and attack path
+  // 7) Projects: pipeline stages and patch attack
   const dProj = smoothstep(0.6, 0.95, wProj);
   const dPipe = dProj * smoothstep(0.6, 1, projW[0]);
   if (dPipe > 0.02) {
@@ -905,28 +887,16 @@ function drawManifold(time: number): void {
   }
   const dAttack = dProj * smoothstep(0.6, 1, projW[1]);
   if (dAttack > 0.02) {
-    const pts = attackPath.map(([ax, ay, az]) =>
-      project3D(ax, ay - 0.025, az, cx, cy, sc, cyaw, syaw, cpitch, spitch),
-    );
-    x.strokeStyle = `rgba(242,198,99,${0.9 * dAttack})`;
-    x.lineWidth = 1.8;
-    x.beginPath();
-    pts.forEach(([ax, ay], k) => (k ? x.lineTo(ax, ay) : x.moveTo(ax, ay)));
-    x.stroke();
-    const start = pts[0];
-    const end = pts[pts.length - 1];
-    x.font = '500 11px "JetBrains Mono", Consolas, monospace';
-    x.textAlign = "center";
-    x.fillStyle = `rgba(255,255,255,${0.9 * dAttack})`;
-    for (const [[ax, ay], label, dy] of [
-      [start, lang === "en" ? "car detected" : "coche detectado", -14],
-      [end, lang === "en" ? "car hidden" : "coche oculto", 22],
-    ] as [[number, number, number], string, number][]) {
-      x.beginPath();
-      x.arc(ax, ay, 3.4, 0, Math.PI * 2);
-      x.fill();
-      x.fillText(label, ax, ay + dy);
-    }
+    // Every 9 s: the model sees the truck, the patch appears, the model misses it
+    const s = ((time - attackT0) / 1000) % 9;
+    drawAttackScene(x, (p) => project3D(...p, cx, cy, sc, cyaw, syaw, cpitch, spitch), {
+      alpha: dAttack,
+      patch: calm ? 1 : smoothstep(2.8, 3.9, s) * (1 - smoothstep(8.3, 9, s)),
+      travel: calm ? 0 : time * 0.0005,
+      seen: lang === "en" ? "model: truck ahead" : "modelo: camión delante",
+      missed: lang === "en" ? "model: clear road" : "modelo: vía libre",
+      small: sc < 130,
+    });
   }
 
   // 8) Manifold vertices
