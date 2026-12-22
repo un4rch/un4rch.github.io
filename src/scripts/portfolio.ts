@@ -1,28 +1,13 @@
-type Lang = "en" | "es";
-type TabKey = "live" | "back";
-type DragKey = "skills" | "proj" | "record";
-type ShapeKey =
-  | "stars"
-  | "mc"
-  | "skills"
-  | "proj0"
-  | "proj1"
-  | "proj2"
-  | "recLive"
-  | "recBack"
-  | "helix"
-  | "orbit";
-type ActiveShape = ShapeKey | "proj" | "record";
+import { cvPath, projects, type L10n, type Lang } from "../data/profile";
+import type { TrackRecord } from "../lib/ftmo";
 
-interface ProjectItem {
-  num: string;
-  stack: string[];
-  href: string;
-  capEn: string;
-  capEs: string;
-  en: [string, string, string, string];
-  es: [string, string, string, string];
-}
+type DragKey = "skills" | "proj" | "record";
+type ShapeKey = "stars" | "mc" | "proj0" | "proj1" | "record" | "helix" | "skills" | "orbit";
+type ActiveShape = ShapeKey | "proj";
+
+/** Section ids in page order: they drive the scroll morph of the 3D manifold. */
+const CHAPTERS = ["top", "about", "record", "projects", "path", "skills", "contact"] as const;
+type Chapter = (typeof CHAPTERS)[number];
 
 interface ChapterCam {
   shape: ActiveShape;
@@ -55,12 +40,6 @@ const rng = (seed: number): (() => number) => () =>
   (seed = (seed * 16807) % 2147483647) / 2147483647;
 const gauss = (r: () => number): number =>
   Math.sqrt(-2 * Math.log(Math.max(1e-9, r()))) * Math.cos(2 * Math.PI * r());
-const walk = (seed: number, n: number, mu: number, sd: number): number[] => {
-  const r = rng(seed);
-  const v: number[] = [100];
-  for (let i = 1; i < n; i++) v.push(v[i - 1] * (1 + mu + sd * gauss(r)));
-  return v;
-};
 
 function fit(c: HTMLCanvasElement): [CanvasRenderingContext2D | null, number, number] {
   const d = Math.min(window.devicePixelRatio || 1, 2);
@@ -140,70 +119,49 @@ if (burger && drawer) {
 /* =========================================================================
    2. PROJECTS INTERACTIVE SHOWCASE
    ========================================================================= */
-const projects: ProjectItem[] = [
+// One 3D shape (proj0, proj1) and caption per entry of `projects`
+const PROJECT_CAPTIONS: L10n[] = [
   {
-    num: "01",
-    stack: ["Python", "SciPy", "SVI"],
-    href: "https://github.com/un4rch",
-    capEn: "<strong>SVI SURFACE 3D</strong> · strike × maturity · drag to rotate",
-    capEs: "<strong>SUPERFICIE SVI 3D</strong> · strike × vencimiento · arrastra para rotar",
-    en: ["Volatility surface calibration", "Option prices are noisy", "SVI fit with no-arbitrage checks", "Error by maturity"],
-    es: ["Calibración de superficie de volatilidad", "Los precios de opciones tienen ruido", "Ajuste SVI sin arbitraje", "Error por vencimiento"],
+    en: "<strong>MLOPS PIPELINE 3D</strong> · from repository to governed inference",
+    es: "<strong>PIPELINE MLOPS 3D</strong> · del repositorio a la inferencia gobernada",
   },
   {
-    num: "02",
-    stack: ["Python", "Statsmodels", "SQL"],
-    href: "https://github.com/un4rch",
-    capEn: "<strong>COINTEGRATED SPREAD 3D</strong> · ±2σ entry planes · drag to rotate",
-    capEs: "<strong>SPREAD COINTEGRADO 3D</strong> · planos ±2σ · arrastra para rotar",
-    en: ["Pairs trading engine", "Do spreads really revert?", "Cointegration and walk-forward test", "Performance after costs"],
-    es: ["Motor de pairs trading", "¿Revierten de verdad los spreads?", "Cointegración y test walk-forward", "Resultado neto de costes"],
-  },
-  {
-    num: "03",
-    stack: ["C++20", "OpenMP", "Python"],
-    href: "https://github.com/un4rch",
-    capEn: "<strong>MONTE CARLO PRICER 3D</strong> · stochastic cone + terminal density",
-    capEs: "<strong>VALORADOR MONTE CARLO 3D</strong> · cono estocástico + densidad final",
-    en: ["Monte Carlo option pricer", "Path-dependent payoffs are slow", "C++ with variance reduction", "Speed-up and error"],
-    es: ["Valorador Monte Carlo de opciones", "Los payoffs dependientes de trayectoria son lentos", "C++ con reducción de varianza", "Aceleración y error"],
+    en: "<strong>LOSS SURFACE 3D</strong> · gradient path of an attack · illustrative",
+    es: "<strong>SUPERFICIE DE PÉRDIDA 3D</strong> · ruta de un ataque por gradiente · ilustrativa",
   },
 ];
 
 let activeProj = 0;
-const projW: [number, number, number] = [1, 0, 0];
+const projW: [number, number] = [1, 0];
 
 function updateProjCaption(): void {
   const cap = $<HTMLElement>("#proj-caption");
-  const pr = projects[activeProj];
-  if (cap) cap.innerHTML = lang === "en" ? pr.capEn : pr.capEs;
+  if (cap) cap.innerHTML = PROJECT_CAPTIONS[activeProj][lang];
 }
 
 function renderProjects(): void {
   const list = $<HTMLElement>("#proj-list");
   if (!list) return;
   const [p, m, o] = lang === "en" ? ["PROBLEM", "METHOD", "RESULT"] : ["PROBLEMA", "MÉTODO", "RESULTADO"];
-  const viewLbl = lang === "en" ? "Explore code →" : "Ver código →";
   list.innerHTML = projects
     .map((pr, idx) => {
-      const t = pr[lang];
       return `<article class="proj-row${idx === activeProj ? " active" : ""}" data-proj="${idx}">
       <button type="button" class="proj-trigger" aria-expanded="${idx === activeProj}">
         <span class="proj-title-wrap">
-          <span class="proj-num">${pr.num}</span>
-          <span class="proj-name">${t[0]}</span>
+          <span class="proj-num">0${idx + 1}</span>
+          <span class="proj-name">${pr.title[lang]}</span>
         </span>
-        <span class="tag-sample">${lang === "en" ? "SAMPLE" : "EJEMPLO"}</span>
+        <span class="tag">${pr.tag[lang]}</span>
       </button>
       <div class="proj-body"><div class="proj-inner"><div class="proj-content">
         <dl class="proj-dl">
-          <div><dt>${p}</dt><dd>${t[1]}</dd></div>
-          <div><dt>${m}</dt><dd>${t[2]}</dd></div>
-          <div><dt>${o}</dt><dd>${t[3]}</dd></div>
+          <div><dt>${p}</dt><dd>${pr.problem[lang]}</dd></div>
+          <div><dt>${m}</dt><dd>${pr.method[lang]}</dd></div>
+          <div><dt>${o}</dt><dd>${pr.result[lang]}</dd></div>
         </dl>
         <div class="proj-foot">
           <div class="chips" style="margin-top:0">${pr.stack.map((s) => `<span class="chip sm">${s}</span>`).join("")}</div>
-          <a class="proj-link" href="${pr.href}" target="_blank" rel="noopener">${viewLbl}</a>
+          <a class="proj-link" href="${pr.href}" target="_blank" rel="noopener">${pr.link[lang]} →</a>
         </div>
       </div></div></div>
     </article>`;
@@ -225,7 +183,6 @@ function renderProjects(): void {
       if (calm) {
         projW[0] = idx === 0 ? 1 : 0;
         projW[1] = idx === 1 ? 1 : 0;
-        projW[2] = idx === 2 ? 1 : 0;
         drawManifold(performance.now());
       }
     };
@@ -236,44 +193,32 @@ function renderProjects(): void {
 /* =========================================================================
    3. UNIFIED 3D QUANTITATIVE MANIFOLD ENGINE (#stage)
       625 vertices morphing seamlessly E2E from Hero to Contact
-      Shapes: stars -> mc -> skills -> proj(0|1|2) -> rec(live|back) -> helix -> orbit
+      Shapes: stars -> mc -> record -> proj(0|1) -> helix -> skills -> orbit
    ========================================================================= */
-const series: Record<TabKey, { data: number[]; en: string; es: string }> = {
-  live: {
-    data: walk(47, 104, 0.0029, 0.0115),
-    en: "Funded-challenge account · simulated capital",
-    es: "Cuenta de fondeo · capital simulado",
-  },
-  back: {
-    data: walk(19, 260, 0.0024, 0.017),
-    en: "Backtest · hypothetical results",
-    es: "Backtest · resultados hipotéticos",
-  },
-};
+const recordData = JSON.parse($("#ftmo-data")?.textContent ?? "null") as TrackRecord | null;
 
-let tab: TabKey = "live";
-let recBackW = 0;
-const RET_RANGE = 0.046;
-const varInfo: Record<TabKey, { pct: number; u: number }> = {
-  live: { pct: -1.8, u: -0.39 },
-  back: { pct: -2.4, u: -0.52 },
-};
+// Pass-probability surface: chance of reaching the profit target before the maximum loss, as a
+// diffusion between two barriers taken from the account rules. Ignores the daily loss limit.
+const RRR = 1.5;
+const WIN_RANGE: [number, number] = [0.3, 0.55];
+const RISK_RANGE: [number, number] = [0.0025, 0.02];
+const BREAK_EVEN = 1 / (1 + RRR);
+const breakEvenU = ((BREAK_EVEN - WIN_RANGE[0]) / (WIN_RANGE[1] - WIN_RANGE[0])) * 2 - 1;
+const upBarrier = (recordData?.targetPct ?? 10) / 100;
+const downBarrier = Math.abs(recordData?.maxLossPct ?? 10) / 100;
+function passProbability(winRate: number, risk: number): number {
+  const edge = winRate * RRR - (1 - winRate);
+  const variance = winRate * RRR ** 2 + (1 - winRate) - edge ** 2;
+  const theta = (2 * edge) / (risk * variance);
+  if (Math.abs(theta) < 1e-6) return downBarrier / (upBarrier + downBarrier);
+  const down = Math.exp(theta * downBarrier);
+  return (down - 1) / (down - Math.exp(-theta * upBarrier));
+}
 
 const G = 25;
 const N = G * G;
 const rM = rng(29);
-const SHAPES: ShapeKey[] = [
-  "stars",
-  "mc",
-  "skills",
-  "proj0",
-  "proj1",
-  "proj2",
-  "recLive",
-  "recBack",
-  "helix",
-  "orbit",
-];
+const SHAPES: ShapeKey[] = ["stars", "mc", "proj0", "proj1", "record", "helix", "skills", "orbit"];
 const POS = Object.fromEntries(SHAPES.map((k) => [k, new Float32Array(N * 3)])) as Record<ShapeKey, Float32Array>;
 const setP = (k: ShapeKey, i: number, x: number, y: number, z: number): void => {
   const o = i * 3;
@@ -294,11 +239,12 @@ const dust: [number, number, number, number][] = Array.from({ length: DUST_N }, 
   rM() * Math.PI * 2,
 ]);
 
+// Same order as `skills` in profile.ts
 const SKILL_PEAKS: [number, number, number, string, string][] = [
-  [-0.54, -0.5, 0.72, "Math", "Mates"],
-  [0.54, -0.46, 0.8, "Code", "Código"],
-  [-0.48, 0.52, 0.56, "Finance", "Finanzas"],
-  [0.54, 0.52, 0.66, "ML", "ML"],
+  [0.54, -0.46, 0.8, "Finance", "Finanzas"],
+  [-0.54, -0.5, 0.74, "AI", "IA"],
+  [0.54, 0.52, 0.66, "Engineering", "Ingeniería"],
+  [-0.48, 0.52, 0.56, "Math", "Mates"],
 ];
 let activePeak = -1;
 const peakBoost: [number, number, number, number] = [1, 1, 1, 1];
@@ -326,22 +272,41 @@ $$<HTMLElement>(".skill[data-peak]").forEach((el) => {
 });
 
 const mcMean: [number, number, number][] = Array.from({ length: G }, () => [0, 0, 0]);
-const sviQuotes: [number, number, number][] = [];
-const spreadWave = new Float32Array(G);
+
+const PIPE_STAGES: [number, string][] = [
+  [-1, "Repos"],
+  [-0.5, "DevOps"],
+  [0, "Azure ML"],
+  [0.5, "MLflow"],
+  [1, "Teradata"],
+].map(([k, name]) => [(k as number) * (5 / 6), name as string]);
+const pipeRadius = (u: number): number =>
+  PIPE_STAGES.reduce((sum, [s]) => sum + 0.27 * Math.exp(-((u - s) ** 2) * 60), 0.09);
+
+// Illustrative loss landscape and a real gradient descent over it
+const lossHeight = (u: number, v: number): number =>
+  0.72 * Math.exp(-((u + 0.5) ** 2 + (v + 0.3) ** 2) * 2.6) -
+  0.62 * Math.exp(-((u - 0.52) ** 2 + (v - 0.34) ** 2) * 2.8) +
+  0.05 * Math.sin(u * 5) * Math.cos(v * 4);
+const lossPoint = (u: number, v: number): [number, number, number] => [u * 1.05, 0.02 - lossHeight(u, v) * 0.95, v * 1.05];
+const attackPath: [number, number, number][] = [];
+{
+  let u = -0.42;
+  let v = -0.3;
+  for (let step = 0; step < 90; step++) {
+    if (step % 3 === 0) attackPath.push(lossPoint(u, v));
+    const gu = (lossHeight(u + 1e-3, v) - lossHeight(u - 1e-3, v)) / 2e-3;
+    const gv = (lossHeight(u, v + 1e-3) - lossHeight(u, v - 1e-3)) / 2e-3;
+    u -= gu * 0.035;
+    v -= gv * 0.035;
+  }
+}
 
 {
-  let sp = 0;
-  for (let c = 0; c < G; c++) {
-    if (c) sp = sp * 0.76 + gauss(rM) * 0.48;
-    spreadWave[c] = clamp((sp + 2.4) / 4.8) * 2 - 1;
-  }
-
   for (let r = 0; r < G; r++) {
     const v = (r / (G - 1)) * 2 - 1;
     let mcY = 0;
-    let p2Y = 0;
     const mcTrend = -0.008 + v * 0.024;
-    const p2Trend = -0.014 + v * 0.026;
 
     for (let c = 0; c < G; c++) {
       const i = r * G + c;
@@ -371,50 +336,25 @@ const spreadWave = new Float32Array(G);
       );
       setP("skills", i, u * 1.05, 0.24 - sz, v * 1.05);
 
-      // 3) proj0 (SVI Volatility Surface 3D)
-      const Tmat = (v + 1) * 0.5;
-      const iv = 0.14 + (0.48 / (0.55 + Tmat * 1.35)) * (u * u) - 0.11 * u + 0.12 * Tmat;
-      const sy = 0.42 - iv * 0.92;
-      setP("proj0", i, u * 1.05, sy, v * 1.05);
-      if (r % 5 === 2 && c % 4 === 2) {
-        sviQuotes.push([u * 1.05, sy + gauss(rM) * 0.055, v * 1.05]);
-      }
+      // 3) proj0 (MLOps pipeline: one bead per platform stage)
+      const ang = (r / (G - 1)) * Math.PI * 2;
+      const pipeR = pipeRadius(u);
+      setP("proj0", i, u * 1.18, Math.cos(ang) * pipeR, Math.sin(ang) * pipeR);
 
-      // 4) proj1 (Pairs Trading 3D Tunnel)
-      let py: number;
-      let pz: number;
-      if (r < 6) {
-        py = -0.56;
-        pz = -0.58 + (r / 5) * 1.16;
-      } else if (r > 18) {
-        py = 0.56;
-        pz = -0.58 + ((r - 19) / 5) * 1.16;
-      } else {
-        const rib = ((r - 6) / 12) * 2 - 1;
-        py = -spreadWave[c] * 0.66 + Math.sin(rib * Math.PI * 0.5) * 0.03;
-        pz = rib * 0.48;
-      }
-      setP("proj1", i, u * 1.15, py, pz);
+      // 4) proj1 (Adversarial loss surface)
+      setP("proj1", i, ...lossPoint(u, v));
 
-      // 5) proj2 (Monte Carlo Option Pricer 3D + terminal bell wall)
-      if (c) p2Y += gauss(rM) * 0.088 + p2Trend;
-      if (c >= G - 3) {
-        const bell = Math.exp(-(v * v) * 3.8);
-        const depth = ((c - (G - 3)) / 2 - 0.5) * 0.24;
-        setP("proj2", i, 0.96 + bell * 0.42, v * 0.85, depth);
-      } else {
-        const pp = c / (G - 4);
-        const px = -1.1 + pp * 2.06;
-        const ppy = clamp((p2Y + 1.1) / 2.2) * 1.65 - 0.82;
-        setP("proj2", i, px, ppy, v * 0.46 * Math.sqrt(pp));
-      }
+      // 5) record (Challenge pass probability: win rate x risk per trade)
+      const winRate = lerp(WIN_RANGE[0], WIN_RANGE[1], (u + 1) / 2);
+      const risk = lerp(RISK_RANGE[1], RISK_RANGE[0], (v + 1) / 2);
+      setP("record", i, u * 1.08, 0.42 - passProbability(winRate, risk) * 0.92, v * 1.08);
 
-      // 7) helix (Path)
+      // 6) helix (Path)
       const theta = v * Math.PI * 1.7 + (c % 2 === 0 ? 0 : Math.PI);
       const radH = 0.14 + Math.abs(u) * 0.09;
       setP("helix", i, Math.cos(theta + u * 0.32) * radH, v * 1.38, Math.sin(theta + u * 0.32) * radH);
 
-      // 8) orbit (Contact)
+      // 7) orbit (Contact)
       const oAng = (c / G) * Math.PI * 2 + v * 0.65;
       const oRad = 1.06 + (r / (G - 1)) * 0.72;
       const oTilt = Math.sin(oAng * 2 + v) * 0.16;
@@ -428,55 +368,6 @@ const spreadWave = new Float32Array(G);
     }
   }
 
-  // 6) Real 3D Rolling Return Distribution Ridgeplots (Gaussian KDE + empirical VaR 95%)
-  const kdeGrid: Record<TabKey, Float32Array[]> = { live: [], back: [] };
-  let globalMaxD = 0;
-  for (const key of ["live", "back"] as TabKey[]) {
-    const d = series[key].data;
-    const rets = d.slice(1).map((val, idx) => val / d[idx] - 1);
-    const sorted = [...rets].sort((a, b) => a - b);
-    const varVal = sorted[Math.max(0, Math.floor(sorted.length * 0.05))];
-    varInfo[key] = { pct: varVal * 100, u: clamp((varVal / RET_RANGE + 1) * 0.5) * 2 - 1 };
-
-    const winHalf = Math.max(12, Math.floor(rets.length * 0.2));
-    const bw = 0.0085;
-    const rows: Float32Array[] = [];
-    for (let r = 0; r < G; r++) {
-      const center = Math.round((r / (G - 1)) * (rets.length - 1));
-      const loI = Math.max(0, center - winHalf);
-      const hiI = Math.min(rets.length - 1, center + winHalf);
-      const count = hiI - loI + 1;
-      const row = new Float32Array(G);
-      for (let c = 0; c < G; c++) {
-        const xRet = ((c / (G - 1)) * 2 - 1) * RET_RANGE;
-        let sum = 0;
-        for (let k = loI; k <= hiI; k++) {
-          const z = (xRet - rets[k]) / bw;
-          sum += Math.exp(-0.5 * z * z);
-        }
-        const dens = sum / (count * bw * Math.sqrt(2 * Math.PI));
-        row[c] = dens;
-        if (dens > globalMaxD) globalMaxD = dens;
-      }
-      rows.push(row);
-    }
-    kdeGrid[key] = rows;
-  }
-  const pairs: [TabKey, ShapeKey][] = [
-    ["live", "recLive"],
-    ["back", "recBack"],
-  ];
-  for (const [key, shapeKey] of pairs) {
-    const rows = kdeGrid[key];
-    for (let r = 0; r < G; r++) {
-      const v = (r / (G - 1)) * 2 - 1;
-      for (let c = 0; c < G; c++) {
-        const u = (c / (G - 1)) * 2 - 1;
-        const normD = rows[r][c] / Math.max(1e-6, globalMaxD);
-        setP(shapeKey, r * G + c, u * 1.08, 0.36 - normD * 1.04, v * 1.08);
-      }
-    }
-  }
 }
 
 // Scoped interactive 3D drag orbit per showcase
@@ -540,17 +431,19 @@ function slotRect(el: HTMLElement | null, fallbackX: number, fallbackY: number, 
   const h = window.innerHeight;
   if (!el) return { cx: fallbackX * w, cy: fallbackY * h, sc: fallbackS };
   const r = el.getBoundingClientRect();
-  const cy = Math.max(h * 0.22, Math.min(h * 0.8, r.top + r.height * 0.46));
+  const slotY = r.top + r.height * 0.46;
+  // Stacked layout: let the shape scroll away with its slot instead of floating behind the text
+  const cy = w <= 860 ? slotY : Math.max(h * 0.22, Math.min(h * 0.8, slotY));
   const cx = r.left + r.width * 0.5;
   const sc = Math.min(r.width * 0.36, r.height * 0.44);
   return { cx, cy, sc: Math.max(95, sc) };
 }
 
-function chapterState(idx: number, w: number, h: number, time: number): ChapterCam {
+function chapterState(chapter: Chapter, w: number, h: number, time: number): ChapterCam {
   const narrow = w <= 860;
   const tSlow = calm ? 0 : time * 0.00032;
 
-  if (idx === 0) {
+  if (chapter === "top") {
     return {
       shape: "stars",
       cx: w * 0.5,
@@ -564,7 +457,7 @@ function chapterState(idx: number, w: number, h: number, time: number): ChapterC
       sigA: 0,
     };
   }
-  if (idx === 1) {
+  if (chapter === "about") {
     const s = slotRect(anchors.about, 0.72, 0.5, Math.min(w, h) * 0.24);
     return {
       shape: "mc",
@@ -579,7 +472,7 @@ function chapterState(idx: number, w: number, h: number, time: number): ChapterC
       sigA: 1.0,
     };
   }
-  if (idx === 2) {
+  if (chapter === "skills") {
     const s = slotRect(anchors.skills, 0.3, 0.54, Math.min(w, h) * 0.24);
     return {
       shape: "skills",
@@ -594,11 +487,10 @@ function chapterState(idx: number, w: number, h: number, time: number): ChapterC
       sigA: 0,
     };
   }
-  if (idx === 3) {
+  if (chapter === "projects") {
     const s = slotRect(anchors.projects, 0.72, 0.54, Math.min(w, h) * 0.24);
-    const wireV = projW[0] * 1.0 + projW[1] * 0.35 + projW[2] * 0.08;
-    const pitch = projW[0] * 0.46 + projW[1] * 0.22 + projW[2] * 0.14;
-    const yawBase = projW[0] * 0.46 + projW[1] * -0.16 + projW[2] * -0.14;
+    const pitch = projW[0] * 0.2 + projW[1] * 0.5;
+    const yawBase = projW[0] * -0.24 + projW[1] * 0.3;
     return {
       shape: "proj",
       cx: s.cx,
@@ -607,12 +499,12 @@ function chapterState(idx: number, w: number, h: number, time: number): ChapterC
       yaw: yawBase + Math.sin(tSlow * 0.8) * 0.06 + dragState.proj.yaw,
       pitch: pitch + dragState.proj.pitch,
       wireU: 1.0,
-      wireV,
-      dotA: 0.22,
+      wireV: 1.0,
+      dotA: 0.2,
       sigA: 0,
     };
   }
-  if (idx === 4) {
+  if (chapter === "record") {
     const s = slotRect(anchors.record, 0.78, 0.54, Math.min(w, h) * 0.22);
     return {
       shape: "record",
@@ -622,12 +514,12 @@ function chapterState(idx: number, w: number, h: number, time: number): ChapterC
       yaw: 0.36 + Math.sin(tSlow * 0.65) * 0.08 + dragState.record.yaw,
       pitch: 0.42 + dragState.record.pitch,
       wireU: 1.0,
-      wireV: 0,
+      wireV: 0.8,
       dotA: 0.14,
       sigA: 0,
     };
   }
-  if (idx === 5) {
+  if (chapter === "path") {
     return {
       shape: "helix",
       cx: w * 0.5,
@@ -664,18 +556,7 @@ function chapterState(idx: number, w: number, h: number, time: number): ChapterC
 function sampleShape(shapeName: ActiveShape, i: number, out: [number, number, number], time: number): void {
   if (shapeName === "proj") {
     const o = i * 3;
-    out[0] = POS.proj0[o] * projW[0] + POS.proj1[o] * projW[1] + POS.proj2[o] * projW[2];
-    out[1] = POS.proj0[o + 1] * projW[0] + POS.proj1[o + 1] * projW[1] + POS.proj2[o + 1] * projW[2];
-    out[2] = POS.proj0[o + 2] * projW[0] + POS.proj1[o + 2] * projW[1] + POS.proj2[o + 2] * projW[2];
-    return;
-  }
-  if (shapeName === "record") {
-    const o = i * 3;
-    const wb = recBackW;
-    const wl = 1 - wb;
-    out[0] = POS.recLive[o] * wl + POS.recBack[o] * wb;
-    out[1] = POS.recLive[o + 1] * wl + POS.recBack[o + 1] * wb;
-    out[2] = POS.recLive[o + 2] * wl + POS.recBack[o + 2] * wb;
+    for (let k = 0; k < 3; k++) out[k] = POS.proj0[o + k] * projW[0] + POS.proj1[o + k] * projW[1];
     return;
   }
   const arr = POS[shapeName];
@@ -710,25 +591,28 @@ function sampleShape(shapeName: ActiveShape, i: number, out: [number, number, nu
 }
 
 let smoothY = window.scrollY;
-const sectionIds = ["#top", "#about", "#skills", "#projects", "#record", "#education", "#contact"];
+const sections = CHAPTERS.map((id) => $<HTMLElement>(`#${id}`));
 
-function getScrollBlend(): { a: number; b: number; t: number } {
+function getScrollBlend(): { a: Chapter; b: Chapter; t: number } {
   if (calm) smoothY = window.scrollY;
   else {
     const diff = window.scrollY - smoothY;
     smoothY = Math.abs(diff) < 0.4 ? window.scrollY : smoothY + diff * 0.14;
   }
-  const tops = sectionIds.map((id) => $<HTMLElement>(id)?.offsetTop ?? 0);
+  const last = CHAPTERS.length - 1;
+  const tops = sections.map((el) => el?.offsetTop ?? 0);
   const maxS = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-  tops[6] = Math.min(tops[6], maxS);
-  if (smoothY <= tops[0]) return { a: 0, b: 0, t: 0 };
-  if (smoothY >= tops[6]) return { a: 6, b: 6, t: 0 };
+  tops[last] = Math.min(tops[last], maxS);
+  if (smoothY <= tops[0]) return { a: CHAPTERS[0], b: CHAPTERS[0], t: 0 };
+  if (smoothY >= tops[last]) return { a: CHAPTERS[last], b: CHAPTERS[last], t: 0 };
   let idx = 0;
-  while (idx < 5 && smoothY >= tops[idx + 1]) idx++;
-  const L = Math.max(1, tops[idx + 1] - tops[idx]);
+  while (idx < last - 1 && smoothY >= tops[idx + 1]) idx++;
+  // Morph over the last screen of each section, so tall ones keep their shape while being read
+  const next = tops[idx + 1];
+  const L = Math.max(1, Math.min(window.innerHeight, next - tops[idx]));
   const hold = L * 0.14;
-  const raw = clamp((smoothY - tops[idx] - hold) / Math.max(1, L - 2 * hold));
-  return { a: idx, b: idx + 1, t: raw };
+  const raw = clamp((smoothY - (next - L) - hold) / Math.max(1, L - 2 * hold));
+  return { a: CHAPTERS[idx], b: CHAPTERS[idx + 1], t: raw };
 }
 
 const SX = new Float32Array(N);
@@ -765,8 +649,7 @@ function drawManifold(time: number): void {
   const [x, w, h] = fit(stageCanvas);
   if (!x) return;
 
-  for (let k = 0; k < 3; k++) projW[k] += ((k === activeProj ? 1 : 0) - projW[k]) * (calm ? 1 : 0.11);
-  recBackW += ((tab === "back" ? 1 : 0) - recBackW) * (calm ? 1 : 0.11);
+  for (let k = 0; k < 2; k++) projW[k] += ((k === activeProj ? 1 : 0) - projW[k]) * (calm ? 1 : 0.11);
   for (let k = 0; k < 4; k++) peakBoost[k] += ((k === activePeak ? 1.28 : 1.0) - peakBoost[k]) * (calm ? 1 : 0.14);
 
   // 1) Persistent deep-space dust
@@ -793,11 +676,12 @@ function drawManifold(time: number): void {
   const dotA = lerp(stA.dotA, stB.dotA, te);
   const sigA = lerp(stA.sigA, stB.sigA, te);
 
-  const wHero = (a === 0 ? 1 - te : 0) + (b === 0 ? te : 0);
-  const wSkills = (a === 2 ? 1 - te : 0) + (b === 2 ? te : 0);
-  const wProj = (a === 3 ? 1 - te : 0) + (b === 3 ? te : 0);
-  const wRec = (a === 4 ? 1 - te : 0) + (b === 4 ? te : 0);
-  const wOrbit = (a === 6 ? 1 - te : 0) + (b === 6 ? te : 0);
+  const weight = (chapter: Chapter): number => (a === chapter ? 1 - te : 0) + (b === chapter ? te : 0);
+  const wHero = weight("top");
+  const wSkills = weight("skills");
+  const wProj = weight("projects");
+  const wRec = weight("record");
+  const wOrbit = weight("contact");
 
   const cyaw = Math.cos(yaw);
   const syaw = Math.sin(yaw);
@@ -883,82 +767,80 @@ function drawManifold(time: number): void {
 
   // 4) Longitudinal wires
   const cleanWireU = wireU * smoothstep(0.58, 0.96, 1 - wHero);
-  const activeVarU = lerp(varInfo.live.u, varInfo.back.u, recBackW);
+  const isLosingEdge = (u: number): boolean => wRec > 0.55 && u <= breakEvenU;
   if (cleanWireU > 0.015) {
     for (let r = 0; r < G; r++) {
-      const isBandPlane = wProj > 0.5 && projW[1] > 0.5 && (r < 6 || r > 18);
       for (let c = 0; c < G - 1; c++) {
         const i0 = r * G + c;
         const i1 = i0 + 1;
         const zm = (SELEV[i0] + SELEV[i1]) * 0.5;
-        const uMid = ((c + 0.5) / (G - 1)) * 2 - 1;
-        const isVarTail = wRec > 0.55 && uMid <= activeVarU;
-        const al = (isBandPlane ? 0.14 : isVarTail ? 0.28 + 0.5 * zm : 0.11 + 0.44 * zm) * cleanWireU;
+        const gold = isLosingEdge(((c + 0.5) / (G - 1)) * 2 - 1);
+        const al = (gold ? 0.2 + 0.44 * zm : 0.11 + 0.44 * zm) * cleanWireU;
         x.beginPath();
         x.moveTo(SX[i0], SY[i0]);
         x.lineTo(SX[i1], SY[i1]);
-        x.strokeStyle =
-          isBandPlane || isVarTail
-            ? `rgba(242,198,99,${al})`
-            : `rgba(${Math.round(100 + 100 * zm)},${Math.round(172 + 68 * zm)},255,${al})`;
-        x.lineWidth = isBandPlane ? 0.75 : isVarTail ? 0.95 + 0.55 * zm : 0.7 + 0.68 * zm;
+        x.strokeStyle = gold
+          ? `rgba(242,198,99,${al})`
+          : `rgba(${Math.round(100 + 100 * zm)},${Math.round(172 + 68 * zm)},255,${al})`;
+        x.lineWidth = 0.7 + 0.68 * zm;
         x.stroke();
       }
     }
   }
 
-  // 4b) Track Record 3D Ridgeplot 0% & VaR 95% floor guides
+  // 4b) Track Record: break-even win rate on the floor + axis range
   const dRec = smoothstep(0.64, 0.96, wRec);
   if (dRec > 0.02) {
-    const [z0x, z0y] = project3D(0, 0.36, -1.12, cx, cy, sc, cyaw, syaw, cpitch, spitch);
-    const [z1x, z1y] = project3D(0, 0.36, 1.12, cx, cy, sc, cyaw, syaw, cpitch, spitch);
-    x.strokeStyle = `rgba(255,255,255,${0.22 * dRec})`;
+    const floor = (u: number, z: number) =>
+      project3D(u * 1.08, 0.44, z, cx, cy, sc, cyaw, syaw, cpitch, spitch);
+    const front = (u: number) => {
+      const p0 = floor(u, -1.12);
+      const p1 = floor(u, 1.12);
+      return p0[1] >= p1[1] ? p0 : p1;
+    };
+    const [b0x, b0y] = floor(breakEvenU, -1.12);
+    const [b1x, b1y] = floor(breakEvenU, 1.12);
+    x.strokeStyle = `rgba(242,198,99,${0.48 * dRec})`;
     x.lineWidth = 1;
     x.setLineDash([4, 5]);
     x.beginPath();
-    x.moveTo(z0x, z0y);
-    x.lineTo(z1x, z1y);
-    x.stroke();
-
-    const vx = activeVarU * 1.08;
-    const [v0x, v0y] = project3D(vx, 0.36, -1.12, cx, cy, sc, cyaw, syaw, cpitch, spitch);
-    const [v1x, v1y] = project3D(vx, 0.36, 1.12, cx, cy, sc, cyaw, syaw, cpitch, spitch);
-    x.strokeStyle = `rgba(242,198,99,${0.48 * dRec})`;
-    x.beginPath();
-    x.moveTo(v0x, v0y);
-    x.lineTo(v1x, v1y);
+    x.moveTo(b0x, b0y);
+    x.lineTo(b1x, b1y);
     x.stroke();
     x.setLineDash([]);
 
     x.font = '500 10.5px "JetBrains Mono", Consolas, monospace';
     x.textAlign = "center";
-    const frontZ = z0y >= z1y ? [z0x, z0y] : [z1x, z1y];
-    const frontV = v0y >= v1y ? [v0x, v0y] : [v1x, v1y];
     x.fillStyle = `rgba(255,255,255,${0.62 * dRec})`;
-    x.fillText("0%", frontZ[0], frontZ[1] + 15);
+    for (const [u, rate] of [
+      [-1, WIN_RANGE[0]],
+      [1, WIN_RANGE[1]],
+    ]) {
+      const [lx, ly] = front(u);
+      x.fillText(`${Math.round(rate * 100)}%`, lx, ly + 16);
+    }
+    const [bx, by] = front(breakEvenU);
     x.fillStyle = `rgba(242,198,99,${0.9 * dRec})`;
-    x.fillText("VaR 95%", frontV[0], frontV[1] + 15);
+    x.fillText(`break-even ${Math.round(BREAK_EVEN * 100)}%`, bx, by + 16);
   }
 
   // 5) Transverse wires
   const cleanWireV = wireV * smoothstep(0.55, 0.95, 1 - wHero);
-  const splitSpreadBands = wProj > 0.45 && projW[1] > 0.45;
   if (cleanWireV > 0.015) {
     for (let c = 0; c < G; c++) {
       for (let r = 0; r < G - 1; r++) {
-        if (splitSpreadBands && (r === 5 || r === 18)) continue;
         const i0 = r * G + c;
         const i1 = i0 + G;
         const zm = (SELEV[i0] + SELEV[i1]) * 0.5;
-        const isBand = splitSpreadBands && (r < 5 || r > 18);
-        const al = (isBand ? 0.13 : 0.1 + 0.44 * zm) * cleanWireV;
+        const gold = isLosingEdge((c / (G - 1)) * 2 - 1);
+        const al = (0.1 + 0.44 * zm) * cleanWireV;
         x.beginPath();
         x.moveTo(SX[i0], SY[i0]);
         x.lineTo(SX[i1], SY[i1]);
-        x.strokeStyle = isBand
+        x.strokeStyle = gold
           ? `rgba(242,198,99,${al})`
           : `rgba(${Math.round(100 + 100 * zm)},${Math.round(172 + 68 * zm)},255,${al})`;
-        x.lineWidth = isBand ? 0.7 : 0.7 + 0.6 * zm;
+        x.lineWidth = 0.7 + 0.6 * zm;
         x.stroke();
       }
     }
@@ -981,15 +863,50 @@ function drawManifold(time: number): void {
     x.stroke();
   }
 
-  // 7) Projects 01 SVI scatter quotes
-  const dSvi = smoothstep(0.6, 0.95, wProj) * projW[0];
-  if (dSvi > 0.02) {
-    x.fillStyle = `rgba(255,255,255,${0.72 * dSvi})`;
-    for (const [qx, qy, qz] of sviQuotes) {
-      const [px, py] = project3D(qx, qy, qz, cx, cy, sc, cyaw, syaw, cpitch, spitch);
+  // 7) Projects: pipeline stages and attack path
+  const dProj = smoothstep(0.6, 0.95, wProj);
+  const dPipe = dProj * smoothstep(0.6, 1, projW[0]);
+  if (dPipe > 0.02) {
+    x.font = `500 ${sc < 130 ? 9 : 11}px "JetBrains Mono", Consolas, monospace`;
+    x.textAlign = "center";
+    for (const [u, name] of PIPE_STAGES) {
+      const [lx, ly] = project3D(u * 1.18, -pipeRadius(u), 0, cx, cy, sc, cyaw, syaw, cpitch, spitch);
+      x.fillStyle = `rgba(255,255,255,${0.86 * dPipe})`;
+      x.fillText(name, lx, ly - 14);
+    }
+    const run = calm ? 1 : (time / 5200) % 1;
+    const [rx, ry] = project3D(lerp(-1.18, 1.18, run), 0, 0, cx, cy, sc, cyaw, syaw, cpitch, spitch);
+    const glow = x.createRadialGradient(rx, ry, 0, rx, ry, 16);
+    glow.addColorStop(0, `rgba(242,198,99,${0.9 * dPipe})`);
+    glow.addColorStop(1, "rgba(242,198,99,0)");
+    x.fillStyle = glow;
+    x.beginPath();
+    x.arc(rx, ry, 16, 0, Math.PI * 2);
+    x.fill();
+  }
+  const dAttack = dProj * smoothstep(0.6, 1, projW[1]);
+  if (dAttack > 0.02) {
+    const pts = attackPath.map(([ax, ay, az]) =>
+      project3D(ax, ay - 0.025, az, cx, cy, sc, cyaw, syaw, cpitch, spitch),
+    );
+    x.strokeStyle = `rgba(242,198,99,${0.9 * dAttack})`;
+    x.lineWidth = 1.8;
+    x.beginPath();
+    pts.forEach(([ax, ay], k) => (k ? x.lineTo(ax, ay) : x.moveTo(ax, ay)));
+    x.stroke();
+    const start = pts[0];
+    const end = pts[pts.length - 1];
+    x.font = '500 11px "JetBrains Mono", Consolas, monospace';
+    x.textAlign = "center";
+    x.fillStyle = `rgba(255,255,255,${0.9 * dAttack})`;
+    for (const [[ax, ay], label, dy] of [
+      [start, lang === "en" ? "car detected" : "coche detectado", -14],
+      [end, lang === "en" ? "car hidden" : "coche oculto", 22],
+    ] as [[number, number, number], string, number][]) {
       x.beginPath();
-      x.arc(px, py, 2.2, 0, Math.PI * 2);
+      x.arc(ax, ay, 3.4, 0, Math.PI * 2);
       x.fill();
+      x.fillText(label, ax, ay + dy);
     }
   }
 
@@ -1062,157 +979,219 @@ let equityInView = false;
 let eqHoverIdx = -1;
 const eqCanvas = $<HTMLCanvasElement>("#equity");
 const eqTip = $<HTMLElement>("#eq-tip");
+/** Balance change against the initial balance, in %; one point per closed trade. */
+const eqPct = recordData?.curve.map((p) => (p.balance / recordData.initialBalance - 1) * 100) ?? [];
+const EQ_PAD = { l: 48, r: 14, t: 12, b: 26 };
+
+const STAGES: Record<string, [string, string]> = {
+  challenge: ["FTMO Challenge", "FTMO Challenge"],
+  verification: ["FTMO Verification", "Verificación FTMO"],
+};
+const PRODUCTS: Record<string, string> = { one_step: "1-Step", two_step: "2-Step" };
+const STATUSES: Record<string, [string, string]> = {
+  ready: ["Ready to start", "Listo para empezar"],
+  active: ["Active", "Activo"],
+  waiting: ["Waiting", "Esperando"],
+  paused: ["Paused", "Pausado"],
+  frozen: ["Frozen", "Congelado"],
+  ended: ["Ended", "Terminado"],
+  deactivated: ["Deactivated", "Desactivado"],
+};
+
+const fmtNum = (v: number, digits = 0): string =>
+  v.toLocaleString(lang === "en" ? "en-GB" : "es-ES", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+    useGrouping: "always",
+  } as Intl.NumberFormatOptions);
+const fmtPct = (v: number, digits = 1, signed = true): string =>
+  `${signed && v > 0 ? "+" : ""}${fmtNum(v, digits).replace("-", "\u2212")}%`;
+const fmtDate = (iso: string): string =>
+  new Date(iso).toLocaleDateString(lang === "en" ? "en-GB" : "es-ES", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+const setText = (sel: string, text: string): void => {
+  const el = $(sel);
+  if (el) el.textContent = text;
+};
 
 function updateRecordMetrics(): void {
-  const { data } = series[tab];
-  const ret = data.slice(1).map((v, i) => v / data[i] - 1);
-  const mean = ret.reduce((a, b) => a + b, 0) / ret.length;
-  const sd = Math.sqrt(ret.reduce((a, b) => a + (b - mean) ** 2, 0) / (ret.length - 1));
-  let top = data[0];
+  if (!recordData) return;
+  const r = recordData;
+  const L = lang === "en" ? 0 : 1;
+  const traded = r.trades > 0;
+  const ret = eqPct[eqPct.length - 1] ?? 0;
+  let top = r.initialBalance;
   let dd = 0;
-  for (const v of data) {
-    top = Math.max(top, v);
-    dd = Math.min(dd, v / top - 1);
+  for (const { balance } of r.curve) {
+    top = Math.max(top, balance);
+    dd = Math.min(dd, (balance / top - 1) * 100);
   }
-  const totalRet = (data[data.length - 1] / data[0] - 1) * 100;
-  const mRet = $<HTMLElement>("#m-ret");
-  const mDd = $<HTMLElement>("#m-dd");
-  const mSh = $<HTMLElement>("#m-sh");
-  const mVol = $<HTMLElement>("#m-vol");
-  const kindEl = $<HTMLElement>("#kind");
-  const recCap = $<HTMLElement>("#rec-caption");
+  const money = `${fmtNum(r.initialBalance)} ${r.currency}`;
 
-  if (mRet) mRet.textContent = `${totalRet >= 0 ? "+" : ""}${totalRet.toFixed(1)}%`;
-  if (mDd) mDd.textContent = `${(dd * 100).toFixed(1)}%`;
-  if (mSh) mSh.textContent = ((mean / sd) * Math.sqrt(52)).toFixed(2);
-  if (mVol) mVol.textContent = `${(sd * Math.sqrt(52) * 100).toFixed(1)}%`;
-  if (kindEl) kindEl.textContent = series[tab][lang];
+  setText("#m-ret", fmtPct(ret));
+  setText("#m-dd", fmtPct(dd));
+  setText("#m-win", traded && r.winRate !== null ? fmtPct(r.winRate * 100, 0, false) : "–");
+  setText("#m-pf", traded && r.profitFactor !== null ? fmtNum(r.profitFactor, 2) : "–");
+  setText("#rec-title", STAGES[r.stage]?.[L] ?? "FTMO Account");
+  setText("#rec-status", STATUSES[r.status]?.[L] ?? r.status);
+  setText(
+    "#rec-sub",
+    [
+      PRODUCTS[r.productLine],
+      lang === "en" ? `${money} simulated` : `${money} simulados`,
+      lang === "en" ? `updated ${fmtDate(r.updatedAt)}` : `actualizado ${fmtDate(r.updatedAt)}`,
+    ]
+      .filter(Boolean)
+      .join(" · "),
+  );
+  setText(
+    "#rec-rules",
+    [
+      lang === "en"
+        ? `${r.trades} ${r.trades === 1 ? "trade" : "trades"}`
+        : `${r.trades} ${r.trades === 1 ? "operación" : "operaciones"}`,
+      r.minTradingDays !== null &&
+        (lang === "en"
+          ? `${r.tradingDays}/${r.minTradingDays} trading days`
+          : `${r.tradingDays}/${r.minTradingDays} días operados`),
+      `${lang === "en" ? "daily loss limit" : "pérdida diaria máx."} ${fmtPct(r.dailyLossPct, 0)}`,
+    ]
+      .filter(Boolean)
+      .join(" · "),
+  );
+  const empty = $<HTMLElement>("#eq-empty");
+  if (empty) empty.hidden = traded;
   eqCanvas?.setAttribute(
     "aria-label",
-    lang === "en" ? "Equity curve (sample data)" : "Curva de capital (datos de ejemplo)",
+    lang === "en" ? `Account balance: ${fmtPct(ret)}` : `Balance de la cuenta: ${fmtPct(ret)}`,
   );
-  const varStr = `${varInfo[tab].pct.toFixed(1)}%`;
+  const recCap = $<HTMLElement>("#rec-caption");
   if (recCap) {
     recCap.innerHTML =
       lang === "en"
-        ? `<strong>RETURN DENSITY 3D</strong> · rolling KDE · VaR 95% <span style="color:var(--gold)">${varStr}</span>`
-        : `<strong>DENSIDAD DE RETORNOS 3D</strong> · KDE móvil · VaR 95% <span style="color:var(--gold)">${varStr}</span>`;
+        ? `<strong>PASS PROBABILITY 3D</strong> · win rate × risk · theoretical, ${fmtNum(RRR, 1)}:1 reward`
+        : `<strong>PROBABILIDAD DE ÉXITO 3D</strong> · acierto × riesgo · teórica, ratio ${fmtNum(RRR, 1)}:1`;
   }
 }
 
 function drawEquity(time: number): void {
-  if (!eqCanvas || (!equityInView && !calm)) return;
+  if (!recordData || !eqCanvas || (!equityInView && !calm)) return;
   const [x, w, h] = fit(eqCanvas);
   if (!x) return;
-  const { data } = series[tab];
-  const pct = data.map((v) => (v / data[0] - 1) * 100);
-  const lo = Math.min(0, Math.min(...pct)) - 2;
-  const hi = Math.max(...pct) + 3;
+  const { targetPct, maxLossPct } = recordData;
+  const lo = Math.min(maxLossPct, ...eqPct) - 2;
+  const hi = Math.max(targetPct ?? 0, ...eqPct) + 2.5;
+  const n = eqPct.length;
 
-  const padL = 48;
-  const padR = 14;
-  const padT = 12;
-  const padB = 26;
-  const pw = w - padL - padR;
-  const ph = h - padT - padB;
-  const toX = (i: number) => padL + (i / (pct.length - 1)) * pw;
-  const toY = (v: number) => padT + (1 - (v - lo) / (hi - lo || 1)) * ph;
-
-  const prog = calm ? 1 : equityT0 < 0 ? 0 : easeOutCubic(clamp((time - equityT0) / 1050));
+  const pw = w - EQ_PAD.l - EQ_PAD.r;
+  const ph = h - EQ_PAD.t - EQ_PAD.b;
+  const floorY = EQ_PAD.t + ph;
+  const toX = (i: number) => EQ_PAD.l + (n > 1 ? i / (n - 1) : 0) * pw;
+  const toY = (v: number) => EQ_PAD.t + (1 - (v - lo) / (hi - lo)) * ph;
+  const hLine = (v: number, color: string, dash: number[] = []): void => {
+    x.strokeStyle = color;
+    x.lineWidth = 1;
+    x.setLineDash(dash);
+    x.beginPath();
+    x.moveTo(EQ_PAD.l, toY(v));
+    x.lineTo(w - EQ_PAD.r, toY(v));
+    x.stroke();
+    x.setLineDash([]);
+  };
 
   x.font = '11px "JetBrains Mono", Consolas, monospace';
-  x.textAlign = "right";
   x.textBaseline = "middle";
-  for (let i = 0; i <= 4; i++) {
-    const val = lo + ((hi - lo) * i) / 4;
-    const yy = toY(val);
-    x.strokeStyle = "rgba(255,255,255,0.06)";
-    x.lineWidth = 1;
-    x.beginPath();
-    x.moveTo(padL, yy);
-    x.lineTo(w - padR, yy);
-    x.stroke();
+  x.textAlign = "right";
+  const step = hi - lo > 40 ? 10 : 5;
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
+    hLine(v, v === 0 ? "rgba(255,255,255,0.18)" : "rgba(255,255,255,0.06)", v === 0 ? [4, 5] : []);
     x.fillStyle = "rgba(255,255,255,0.44)";
-    x.fillText(`${val >= 0 ? "+" : ""}${Math.round(val)}%`, padL - 8, yy);
+    x.fillText(fmtPct(v, 0), EQ_PAD.l - 8, toY(v));
   }
 
-  const y0 = toY(0);
-  x.strokeStyle = "rgba(255,255,255,0.18)";
-  x.setLineDash([4, 5]);
-  x.beginPath();
-  x.moveTo(padL, y0);
-  x.lineTo(w - padR, y0);
-  x.stroke();
-  x.setLineDash([]);
+  // Account rules: profit target and maximum loss
+  x.textAlign = "left";
+  x.textBaseline = "bottom";
+  if (targetPct !== null) {
+    hLine(targetPct, "rgba(127,200,255,0.55)", [6, 5]);
+    x.fillStyle = "rgba(127,200,255,0.92)";
+    x.fillText(lang === "en" ? "Profit target" : "Objetivo", EQ_PAD.l + 4, toY(targetPct) - 4);
+  }
+  hLine(maxLossPct, "rgba(242,198,99,0.5)", [6, 5]);
+  x.fillStyle = "rgba(242,198,99,0.92)";
+  x.fillText(lang === "en" ? "Maximum loss" : "Pérdida máxima", EQ_PAD.l + 4, toY(maxLossPct) - 4);
 
-  x.textAlign = "center";
-  x.textBaseline = "top";
-  x.fillStyle = "rgba(255,255,255,0.42)";
-  [0, Math.floor((pct.length - 1) / 2), pct.length - 1].forEach((idx) => {
-    x.fillText(`${lang === "en" ? "W" : "S"}${idx + 1}`, toX(idx), h - padB + 8);
-  });
+  if (!n) return;
+  const prog = calm ? 1 : equityT0 < 0 ? 0 : easeOutCubic(clamp((time - equityT0) / 1050));
+  if (prog <= 0) return;
+  const shown = Math.max(1, Math.round((n - 1) * prog) + 1);
 
-  if (prog > 0) {
-    const n = Math.max(2, Math.round((pct.length - 1) * prog) + 1);
-    const grad = x.createLinearGradient(0, padT, 0, padT + ph);
+  if (n > 1) {
+    x.textBaseline = "top";
+    x.fillStyle = "rgba(255,255,255,0.42)";
+    x.textAlign = "left";
+    x.fillText(fmtDate(recordData.curve[0].time), EQ_PAD.l, floorY + 8);
+    x.textAlign = "right";
+    x.fillText(fmtDate(recordData.curve[n - 1].time), w - EQ_PAD.r, floorY + 8);
+
+    const trace = (): void => {
+      for (let i = 0; i < shown; i++) x.lineTo(toX(i), toY(eqPct[i]));
+    };
+    const grad = x.createLinearGradient(0, EQ_PAD.t, 0, floorY);
     grad.addColorStop(0, "rgba(127,200,255,0.22)");
     grad.addColorStop(1, "rgba(127,200,255,0.0)");
     x.beginPath();
-    x.moveTo(toX(0), padT + ph);
-    for (let i = 0; i < n; i++) x.lineTo(toX(i), toY(pct[i]));
-    x.lineTo(toX(n - 1), padT + ph);
+    x.moveTo(toX(0), floorY);
+    trace();
+    x.lineTo(toX(shown - 1), floorY);
     x.closePath();
     x.fillStyle = grad;
     x.fill();
 
     x.beginPath();
-    for (let i = 0; i < n; i++) {
-      if (i === 0) x.moveTo(toX(i), toY(pct[i]));
-      else x.lineTo(toX(i), toY(pct[i]));
-    }
+    trace();
     x.strokeStyle = "#7fc8ff";
     x.lineWidth = 2;
     x.stroke();
+  }
 
+  x.beginPath();
+  x.arc(toX(shown - 1), toY(eqPct[shown - 1]), 3.5, 0, Math.PI * 2);
+  x.fillStyle = "#fff";
+  x.fill();
+
+  if (eqHoverIdx >= 0 && eqHoverIdx < shown) {
+    const hx = toX(eqHoverIdx);
+    x.strokeStyle = "rgba(255,255,255,0.28)";
+    x.setLineDash([3, 4]);
     x.beginPath();
-    x.arc(toX(n - 1), toY(pct[n - 1]), 3.5, 0, Math.PI * 2);
-    x.fillStyle = "#fff";
+    x.moveTo(hx, EQ_PAD.t);
+    x.lineTo(hx, floorY);
+    x.stroke();
+    x.setLineDash([]);
+    x.beginPath();
+    x.arc(hx, toY(eqPct[eqHoverIdx]), 5, 0, Math.PI * 2);
+    x.fillStyle = "#7fc8ff";
     x.fill();
-
-    if (eqHoverIdx >= 0 && eqHoverIdx < n) {
-      const hx = toX(eqHoverIdx);
-      const hy = toY(pct[eqHoverIdx]);
-      x.strokeStyle = "rgba(255,255,255,0.28)";
-      x.setLineDash([3, 4]);
-      x.beginPath();
-      x.moveTo(hx, padT);
-      x.lineTo(hx, padT + ph);
-      x.stroke();
-      x.setLineDash([]);
-      x.beginPath();
-      x.arc(hx, hy, 5, 0, Math.PI * 2);
-      x.fillStyle = "#7fc8ff";
-      x.fill();
-      x.strokeStyle = "#fff";
-      x.lineWidth = 1.6;
-      x.stroke();
-    }
+    x.strokeStyle = "#fff";
+    x.lineWidth = 1.6;
+    x.stroke();
   }
 }
 
-if (eqCanvas && eqTip) {
+if (recordData && eqCanvas && eqTip && eqPct.length > 1) {
+  eqCanvas.style.cursor = "crosshair";
   eqCanvas.onpointermove = (e) => {
     const r = eqCanvas.getBoundingClientRect();
-    const padL = 48;
-    const padR = 14;
-    const pw = r.width - padL - padR;
-    const rel = clamp((e.clientX - r.left - padL) / Math.max(1, pw));
-    const { data } = series[tab];
-    const idx = Math.round(rel * (data.length - 1));
-    eqHoverIdx = idx;
-    const ret = (data[idx] / data[0] - 1) * 100;
-    eqTip.innerHTML = `<span>${lang === "en" ? "Week " : "Semana "}${idx + 1}</span>${ret >= 0 ? "+" : ""}${ret.toFixed(2)}%`;
-    eqTip.style.left = `${Math.min(r.width - 125, Math.max(padL, e.clientX - r.left + 12))}px`;
+    const rel = clamp((e.clientX - r.left - EQ_PAD.l) / Math.max(1, r.width - EQ_PAD.l - EQ_PAD.r));
+    eqHoverIdx = Math.round(rel * (eqPct.length - 1));
+    const date = document.createElement("span");
+    date.textContent = fmtDate(recordData.curve[eqHoverIdx].time);
+    eqTip.replaceChildren(date, fmtPct(eqPct[eqHoverIdx], 2));
+    eqTip.style.left = `${Math.min(r.width - 125, Math.max(EQ_PAD.l, e.clientX - r.left + 12))}px`;
     eqTip.classList.add("show");
     if (calm) drawEquity(performance.now());
   };
@@ -1223,31 +1202,13 @@ if (eqCanvas && eqTip) {
   };
 }
 
-$$<HTMLButtonElement>("[data-tab]").forEach((b) => {
-  b.onclick = () => {
-    const nextTab = (b.dataset.tab as TabKey) ?? "live";
-    tab = nextTab;
-    equityT0 = performance.now();
-    eqHoverIdx = -1;
-    eqTip?.classList.remove("show");
-    $$<HTMLButtonElement>("[data-tab]").forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
-    updateRecordMetrics();
-    if (calm) {
-      recBackW = tab === "back" ? 1 : 0;
-      drawManifold(performance.now());
-      drawEquity(performance.now());
-    }
-  };
-});
-
 /* =========================================================================
    5. CV BUTTON, ROLE ROTATOR, I18N & REVEAL / TIMELINES
    ========================================================================= */
 $$<HTMLAnchorElement>(".cv").forEach((a) => {
   a.innerHTML = `<span class="dl"><svg class="arrow" viewBox="0 0 16 16"><path d="M8 1v9M4.5 6.5 8 10l3.5-3.5"/></svg><svg class="tray" viewBox="0 0 16 16"><path d="M2 11v3h12v-3"/></svg><svg class="check" viewBox="0 0 16 16"><path d="M3 8.5 6.5 12 13 4.5"/></svg></span>
-    <span class="lbl"><span class="stack"><span data-es="Descargar CV">Download CV</span><span data-es="Obtener PDF · ES">Get the PDF · EN</span><span data-es="CV próximamente">CV coming soon</span></span></span>`;
-  a.onclick = (e) => {
-    e.preventDefault();
+    <span class="lbl"><span class="stack"><span data-es="Descargar CV">Download CV</span><span data-es="Obtener PDF · ES">Get the PDF · EN</span><span data-es="CV descargado">CV downloaded</span></span></span>`;
+  a.onclick = () => {
     a.classList.add("done");
     window.setTimeout(() => a.classList.remove("done"), 2200);
   };
@@ -1296,6 +1257,9 @@ if (langBtn) {
     document.title =
       lang === "en" ? "Unai Elorriaga · Quantitative Finance" : "Unai Elorriaga · Finanzas Cuantitativas";
     langBtn.textContent = lang === "en" ? "ES" : "EN";
+    $$<HTMLAnchorElement>(".cv").forEach((a) => {
+      a.href = cvPath(lang);
+    });
     $$<HTMLElement>("[data-es]").forEach((e) => {
       e.textContent = e.dataset[lang] ?? e.textContent;
     });

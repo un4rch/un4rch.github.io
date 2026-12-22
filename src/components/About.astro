@@ -1,5 +1,6 @@
 ---
 // 01 · About: asymmetric editorial manifesto + hairline KPI strip + 3D Monte Carlo Cone slot.
+import { summary } from "../data/profile";
 ---
 
 <section id="about">
@@ -7,28 +8,19 @@
     <div class="reveal">
       <span class="kicker" data-es="01 · Sobre mí">01 · About</span>
       <h2 data-es="De la incertidumbre a la señal.">From uncertainty to signal.</h2>
-      <p
-        class="about-bio"
-        data-es="Ingeniero informático con máster en análisis de datos, orientado a las finanzas cuantitativas: modelos, datos y código que se puede poner en producción."
-      >
-        Computer engineer with a master&rsquo;s in data analysis, focused on quantitative finance: models, data and
-        code that can run in production.
-      </p>
+      <p class="about-bio" data-es={summary.es}>{summary.en}</p>
       <div class="kpi-strip">
         <div class="kpi-item">
           <b data-count="2">0</b>
-          <p data-es="Titulaciones universitarias">University degrees</p>
+          <p data-es="Modelos financieros de IA en producción">Financial AI models in production</p>
+        </div>
+        <div class="kpi-item">
+          <b data-count="12">0</b>
+          <p data-es="Sectores de renta fija privada valorados">Corporate bond sectors valued</p>
         </div>
         <div class="kpi-item">
           <b data-count="2">0</b>
           <p data-es="Etapas de investigación en Ikerlan">Research roles at Ikerlan</p>
-        </div>
-        <div class="kpi-item">
-          <div class="kpi-head">
-            <b data-count="12">0</b>
-            <span class="tag-sample" data-es="EJEMPLO">SAMPLE</span>
-          </div>
-          <p data-es="Estrategias testeadas">Strategies backtested</p>
         </div>
       </div>
     </div>

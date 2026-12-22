@@ -1,5 +1,6 @@
 ---
 // 00 · Hero section: portrait with teal halo, serif intro, rotating role, animated CTAs & scroll cue.
+import { cvPath } from "../data/profile";
 ---
 
 <section class="hero" id="top">
@@ -17,7 +18,7 @@
       <h1 data-es="Soy Unai Elorriaga Aramburu,">I&rsquo;m Unai Elorriaga Aramburu,</h1>
       <div class="role"><span id="roleText">QUANTITATIVE FINANCE.</span></div>
       <div class="ctas">
-        <a class="btn primary cv" href="#top"></a>
+        <a class="btn primary cv" href={cvPath("en")} download>Download CV</a>
         <a class="btn" href="#projects" data-es="Ver proyectos">See my projects</a>
         <a class="btn" href="#contact" data-es="Contactar">Get in touch</a>
       </div>

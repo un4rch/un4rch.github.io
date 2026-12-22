@@ -1,42 +1,49 @@
 ---
-// 04 · Track Record: Split editorial terminal (62%) + interactive 3D Rolling KDE Return Density (38%).
+// 02 · Track Record: live FTMO account (62%) + interactive 3D pass-probability surface (38%).
+import { FTMO_SHARE_URL, getTrackRecord } from "../lib/ftmo";
+
+const record = await getTrackRecord();
+// The payload comes from a third party: escape "<" so it can never close the script tag.
+const payload = JSON.stringify(record).replaceAll("<", "\\u003c");
 ---
 
 <section id="record">
   <div class="reveal">
-    <span class="kicker">04 · Track record</span>
-    <h2 data-es="Resultados, con su contexto">Results, in context</h2>
+    <span class="kicker">02 · Track record</span>
+    <h2 data-es="Público y verificable">Public and verifiable</h2>
   </div>
   <div class="record-grid reveal" style="--d:80ms">
     <div class="terminal">
       <div class="term-bar">
-        <div class="seg-tabs" role="group" aria-label="Series selector">
-          <button type="button" data-tab="live" aria-pressed="true" data-es="Cuentas">Accounts</button>
-          <button type="button" data-tab="back" aria-pressed="false">Backtests</button>
+        <div>
+          <h3 id="rec-title"></h3>
+          <span class="chart-sub" id="rec-sub"></span>
         </div>
-        <div class="term-meta">
-          <span class="chart-sub" id="kind"></span>
-          <span class="tag-sample" data-es="DATOS DE EJEMPLO">SAMPLE DATA</span>
-        </div>
+        <span class="status" id="rec-status" data-status={record.status}></span>
       </div>
       <div class="term-kpis">
         <div class="term-kpi"><span data-es="Rentabilidad">Return</span><b id="m-ret"></b></div>
         <div class="term-kpi"><span>Max drawdown</span><b id="m-dd"></b></div>
-        <div class="term-kpi"><span>Sharpe</span><b id="m-sh"></b></div>
-        <div class="term-kpi"><span data-es="Volatilidad anual">Annual volatility</span><b id="m-vol"></b></div>
+        <div class="term-kpi"><span data-es="Tasa de acierto">Win rate</span><b id="m-win"></b></div>
+        <div class="term-kpi"><span>Profit factor</span><b id="m-pf"></b></div>
       </div>
       <div class="chart-wrap">
-        <canvas id="equity" role="img" aria-label="Equity curve (sample data)"></canvas>
+        <canvas id="equity" role="img"></canvas>
+        <p class="eq-empty" id="eq-empty" hidden data-es="La curva empieza con la primera operación.">
+          The curve starts with the first trade.
+        </p>
         <div class="eq-tip" id="eq-tip"></div>
       </div>
+      <div class="term-foot">
+        <span id="rec-rules"></span>
+        <a class="proj-link" href={FTMO_SHARE_URL} target="_blank" rel="noopener" data-es="Verificar en FTMO →"
+          >Verify on FTMO →</a
+        >
+      </div>
     </div>
-    <div
-      class="stage-slot interactive"
-      id="anchor-record"
-      role="region"
-      aria-label="Interactive 3D return distribution"
-    >
+    <div class="stage-slot interactive" id="anchor-record" role="region" aria-label="Interactive 3D pass probability">
       <span class="slot-caption" id="rec-caption"></span>
     </div>
   </div>
+  <script is:inline type="application/json" id="ftmo-data" set:html={payload} />
 </section>

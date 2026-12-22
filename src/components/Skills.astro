@@ -1,10 +1,11 @@
 ---
-// 02 · Skills: interactive 3D Skill Surface slot + cross-hover competence list.
+// 05 · Skills: interactive 3D Skill Surface slot + cross-hover competence list + tool stack.
+import { skills, stack } from "../data/profile";
 ---
 
 <section id="skills">
   <div class="reveal">
-    <span class="kicker" data-es="02 · Competencias">02 · Skills</span>
+    <span class="kicker" data-es="05 · Competencias y stack">05 · Skills &amp; stack</span>
     <h2 data-es="Superficie de competencias">Skill surface</h2>
   </div>
   <div class="skills-grid reveal" style="--d:80ms">
@@ -14,35 +15,32 @@
       </span>
     </div>
     <div class="skills-list">
-      <div class="skills-head"><span class="tag-sample" data-es="EJEMPLO">SAMPLE</span></div>
-      <div class="skill" data-peak="0" tabindex="0">
-        <h3 data-es="Matemáticas">Mathematics</h3>
-        <p data-es="Probabilidad, estadística, cálculo estocástico, optimización">
-          Probability, statistics, stochastic calculus, optimisation
-        </p>
-      </div>
-      <div class="skill" data-peak="1" tabindex="0">
-        <h3 data-es="Programación">Programming</h3>
+      {
+        skills.map(({ area, text }, i) => (
+          <div class="skill" data-peak={i} tabindex="0">
+            <h3 data-es={area.es}>{area.en}</h3>
+            <p data-es={text.es}>{text.en}</p>
+          </div>
+        ))
+      }
+      <div class="stack-block">
+        <h3 class="col-title">Stack</h3>
         <div class="chips">
-          <span class="chip"><img class="lg" src="/icons/python.svg" alt="" />Python</span>
-          <span class="chip"><img class="lg" src="/icons/cplusplus.svg" alt="" />C++</span>
-          <span class="chip"><img class="lg" src="/icons/database.svg" alt="" />SQL</span>
-          <span class="chip"><img class="lg" src="/icons/git.svg" alt="" />Git</span>
-          <span class="chip"><img class="lg" src="/icons/cloud.svg" alt="" />Cloud</span>
+          {
+            stack.map((s) => (
+              <span class="chip">
+                {s.icon && (
+                  <img
+                    class:list={["lg", s.wordmark && "wide"]}
+                    src={`/icons/${s.icon}.svg`}
+                    alt={s.wordmark ? s.name : ""}
+                  />
+                )}
+                {!s.wordmark && s.name}
+              </span>
+            ))
+          }
         </div>
-      </div>
-      <div class="skill" data-peak="2" tabindex="0">
-        <h3 data-es="Finanzas">Finance</h3>
-        <p data-es="Derivados, riesgo, carteras, microestructura">Derivatives, risk, portfolios, microstructure</p>
-        <div class="chips">
-          <span class="chip"><img class="lg wide" src="/icons/bloomberg.svg" alt="Bloomberg" /></span>
-        </div>
-      </div>
-      <div class="skill" data-peak="3" tabindex="0">
-        <h3>Machine Learning</h3>
-        <p data-es="Series temporales, deep learning, validación de modelos">
-          Time series, deep learning, model validation
-        </p>
       </div>
     </div>
   </div>

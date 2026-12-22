@@ -1,0 +1,228 @@
+---
+// A4 CV built from the same data as the website; scripts/cv-pdf.mjs prints it to PDF.
+import "@fontsource-variable/playfair-display";
+import "@fontsource-variable/playfair-display/wght-italic.css";
+import "@fontsource-variable/inter";
+import {
+  contact,
+  education,
+  experience,
+  headline,
+  languages,
+  projects,
+  skills,
+  stack,
+  summary,
+  type Lang,
+} from "../../data/profile";
+
+export const getStaticPaths = () => [{ params: { lang: "en" } }, { params: { lang: "es" } }];
+
+const lang = Astro.params.lang as Lang;
+const t = {
+  en: { experience: "Experience", projects: "Projects", education: "Education", skills: "Skills", languages: "Languages" },
+  es: { experience: "Experiencia", projects: "Proyectos", education: "Formación", skills: "Competencias", languages: "Idiomas" },
+}[lang];
+const bare = (url: string): string => url.replace("https://", "");
+const links = [
+  { href: `mailto:${contact.email}`, text: contact.email },
+  { href: contact.linkedin, text: bare(contact.linkedin) },
+  { href: contact.github, text: bare(contact.github) },
+  { href: contact.site, text: bare(contact.site) },
+];
+const timelines = [
+  { title: t.experience, entries: experience },
+  { title: t.education, entries: education },
+];
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>{contact.name} · CV</title>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>{contact.name}</h1>
+        <p class="headline">{headline[lang]}</p>
+        <p class="links">{links.map((l) => <a href={l.href}>{l.text}</a>)}</p>
+        <p class="summary">{summary[lang]}</p>
+      </header>
+
+      {
+        timelines.map(({ title, entries }, i) => (
+          <>
+            <section>
+              <h2>{title}</h2>
+              {entries.map((e) => (
+                <article>
+                  <p class="side">{e.dates[lang]}</p>
+                  <div>
+                    <h3>
+                      {e.title[lang]} <span>{e.org.name[lang]}</span>
+                    </h3>
+                    {e.desc && <p>{e.desc[lang]}</p>}
+                  </div>
+                </article>
+              ))}
+            </section>
+            {i === 0 && (
+              <section>
+                <h2>{t.projects}</h2>
+                {projects.map((p) => (
+                  <article>
+                    <p class="side">{p.tag[lang]}</p>
+                    <div>
+                      <h3>{p.title[lang]}</h3>
+                      <p>
+                        {p.method[lang]}. {p.result[lang]}.
+                      </p>
+                      <p class="meta">
+                        {p.stack.join(", ")} · <a href={p.href}>{bare(p.href).replace(/\/$/, "")}</a>
+                      </p>
+                    </div>
+                  </article>
+                ))}
+              </section>
+            )}
+          </>
+        ))
+      }
+
+      <section>
+        <h2>{t.skills}</h2>
+        {
+          skills.map((s) => (
+            <article>
+              <p class="side">{s.area[lang]}</p>
+              <p>{s.text[lang]}</p>
+            </article>
+          ))
+        }
+        <article>
+          <p class="side">Stack</p>
+          <p>{stack.map((s) => s.name).join(", ")}</p>
+        </article>
+        <article>
+          <p class="side">{t.languages}</p>
+          <p>{languages.map((l) => `${l.name[lang]} (${l.level[lang]})`).join(" · ")}</p>
+        </article>
+      </section>
+    </main>
+  </body>
+</html>
+
+<style>
+  @page {
+    size: A4;
+    margin: 0;
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  html {
+    --ink: #10161f;
+    --muted: #4b5766;
+    --accent: #1d6796;
+    --line: #d5dce4;
+    background: #fff;
+    color: var(--ink);
+    font: 400 9.1pt/1.43 "Inter Variable", Inter, sans-serif;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  main {
+    width: 210mm;
+    max-width: 100%;
+    margin: 0 auto;
+    padding: 13mm 17mm 11mm;
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+  h1,
+  .headline,
+  h2 {
+    font-family: "Playfair Display Variable", "Playfair Display", Georgia, serif;
+  }
+  h1 {
+    font-size: 27pt;
+    font-style: italic;
+    font-weight: 500;
+    line-height: 1.1;
+  }
+  .headline {
+    margin-top: 1mm;
+    font-size: 14pt;
+    line-height: 1.3;
+    color: var(--accent);
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1mm 6mm;
+    margin-top: 3.5mm;
+    font-size: 8.6pt;
+    color: var(--muted);
+  }
+  .summary {
+    max-width: 160mm;
+    margin-top: 3.5mm;
+    font-size: 9.6pt;
+  }
+  section {
+    margin-top: 4.6mm;
+    padding-top: 2.8mm;
+    border-top: 0.3mm solid var(--line);
+  }
+  h2 {
+    margin-bottom: 1.8mm;
+    font-size: 13pt;
+    font-weight: 500;
+    line-height: 1.2;
+  }
+  article {
+    display: grid;
+    grid-template-columns: 38mm 1fr;
+    break-inside: avoid;
+  }
+  article + article {
+    margin-top: 2mm;
+  }
+  .side {
+    font-size: 8.4pt;
+    line-height: 1.55;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+  }
+  h3 {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 2mm;
+    font-size: inherit;
+    font-weight: 620;
+  }
+  h3 span {
+    font-weight: 400;
+    color: var(--muted);
+  }
+  .meta {
+    font-size: 8.6pt;
+    color: var(--muted);
+  }
+  @media screen and (max-width: 600px) {
+    main {
+      padding: 28px 20px;
+    }
+    article {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

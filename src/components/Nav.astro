@@ -1,5 +1,13 @@
 ---
 // Weightless top navigation, chapter progress rail, and mobile full-screen drawer.
+const sections = [
+  { id: "about", en: "About", es: "Sobre mí" },
+  { id: "record", en: "Track record", es: "Track record" },
+  { id: "projects", en: "Projects", es: "Proyectos" },
+  { id: "path", en: "Path", es: "Trayectoria" },
+  { id: "skills", en: "Skills", es: "Competencias" },
+  { id: "contact", en: "Contact", es: "Contacto" },
+];
 ---
 
 <header class="site-header">
@@ -7,12 +15,7 @@
     <a class="logo" href="#top">Unai</a>
     <div class="nav-right">
       <div class="links">
-        <a href="#about" data-sec="about" data-es="Sobre mí">About</a>
-        <a href="#skills" data-sec="skills" data-es="Competencias">Skills</a>
-        <a href="#projects" data-sec="projects" data-es="Proyectos">Projects</a>
-        <a href="#record" data-sec="record">Track record</a>
-        <a href="#education" data-sec="education" data-es="Formación">Education</a>
-        <a href="#contact" data-sec="contact" data-es="Contacto">Contact</a>
+        {sections.map((s) => <a href={`#${s.id}`} data-sec={s.id} data-es={s.es}>{s.en}</a>)}
       </div>
       <button id="lang" type="button" aria-label="Switch language">ES</button>
       <button
@@ -32,19 +35,16 @@
 <aside class="rail" aria-label="Chapter progress">
   <div class="rail-track"><div class="rail-prog" id="rail-prog"></div></div>
   <a href="#top" data-rail="top" class="active" aria-label="Hero"><i></i></a>
-  <a href="#about" data-rail="about" aria-label="About"><i></i></a>
-  <a href="#skills" data-rail="skills" aria-label="Skills"><i></i></a>
-  <a href="#projects" data-rail="projects" aria-label="Projects"><i></i></a>
-  <a href="#record" data-rail="record" aria-label="Track record"><i></i></a>
-  <a href="#education" data-rail="education" aria-label="Path"><i></i></a>
-  <a href="#contact" data-rail="contact" aria-label="Contact"><i></i></a>
+  {sections.map((s) => <a href={`#${s.id}`} data-rail={s.id} aria-label={s.en}><i></i></a>)}
 </aside>
 
 <div id="mobile-drawer" class="drawer" role="dialog" aria-modal="true" aria-label="Navigation" aria-hidden="true">
-  <a href="#about"><span class="num">01</span><span data-es="Sobre mí">About</span></a>
-  <a href="#skills"><span class="num">02</span><span data-es="Competencias">Skills</span></a>
-  <a href="#projects"><span class="num">03</span><span data-es="Proyectos">Projects</span></a>
-  <a href="#record"><span class="num">04</span><span>Track record</span></a>
-  <a href="#education"><span class="num">05</span><span data-es="Formación">Education</span></a>
-  <a href="#contact"><span class="num">06</span><span data-es="Contacto">Contact</span></a>
+  {
+    sections.map((s, i) => (
+      <a href={`#${s.id}`}>
+        <span class="num">{String(i + 1).padStart(2, "0")}</span>
+        <span data-es={s.es}>{s.en}</span>
+      </a>
+    ))
+  }
 </div>

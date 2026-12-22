@@ -357,16 +357,11 @@ main section p {
   color: var(--muted);
 }
 
-.tag-sample {
-  display: inline-flex;
-  align-items: center;
-  font: 500 10px/1 var(--mono);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.54);
-  border: 1px dashed rgba(255, 255, 255, 0.22);
-  border-radius: 5px;
-  padding: 4px 8px;
+.tag {
+  flex: none;
+  font: 500 10.5px/1 var(--mono);
+  letter-spacing: 0.06em;
+  color: var(--dim);
 }
 
 /* 00 · HERO */
@@ -614,13 +609,6 @@ body.scrolled .scroll-cue {
   padding-left: 20px;
   border-left: 1px solid var(--line);
 }
-.kpi-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  margin-bottom: 6px;
-}
 .kpi-item b {
   display: block;
   font: 400 clamp(2.1rem, 3.2vw, 2.8rem)/1 var(--serif);
@@ -662,11 +650,11 @@ body.scrolled .scroll-cue {
   font-weight: 500;
 }
 
-/* 02 · SKILLS */
+/* 05 · SKILLS */
 .skills-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: clamp(28px, 4.5vw, 60px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.14fr);
+  gap: clamp(28px, 4vw, 52px);
   align-items: center;
 }
 .skills-list {
@@ -674,15 +662,18 @@ body.scrolled .scroll-cue {
   flex-direction: column;
   gap: 4px;
 }
-.skills-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 10px;
+.stack-block {
+  margin-top: 18px;
+  padding-left: 20px;
+}
+.stack-block .col-title {
+  padding-bottom: 0;
+  margin-bottom: 0;
+  border-bottom: 0;
 }
 .skill {
   border-left: 2px solid var(--line);
-  padding: 13px 18px;
+  padding: 10px 18px;
   border-radius: 0 12px 12px 0;
   transition: border-color 0.25s ease, background-color 0.25s ease;
   cursor: pointer;
@@ -846,7 +837,7 @@ body.scrolled .scroll-cue {
   transform: translateX(3px);
 }
 
-/* 04 · TRACK RECORD */
+/* 02 · TRACK RECORD */
 .record-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.56fr) minmax(0, 1fr);
@@ -873,30 +864,25 @@ body.scrolled .scroll-cue {
   padding: 16px 20px;
   border-bottom: 1px solid var(--line);
 }
-.seg-tabs {
+.status {
   display: inline-flex;
-  padding: 3px;
-  border-radius: 99px;
-  border: 1px solid var(--line);
-  background: rgba(3, 5, 8, 0.55);
-}
-.seg-tabs button {
-  border: 0;
-  min-height: 36px;
-  padding: 0 16px;
-  font-size: 13.5px;
-  font-weight: 500;
-  color: var(--muted);
-}
-.seg-tabs button[aria-pressed="true"] {
-  background: #fff;
-  color: #05070b;
-}
-.term-meta {
-  display: flex;
   align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 8px;
+  font: 500 11.5px/1 var(--mono);
+  color: var(--dim);
+}
+.status::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.status[data-status="ready"] {
+  color: var(--gold);
+}
+.status[data-status="active"] {
+  color: var(--accent);
 }
 .chart-sub {
   font: 400 11.5px var(--mono);
@@ -933,9 +919,29 @@ body.scrolled .scroll-cue {
 }
 #equity {
   width: 100%;
-  height: 295px;
+  height: 262px;
   display: block;
-  cursor: crosshair;
+}
+.eq-empty {
+  position: absolute;
+  left: 48px;
+  right: 0;
+  top: 50%;
+  transform: translateY(8px);
+  text-align: center;
+  font-size: 14px;
+  pointer-events: none;
+}
+.term-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--line);
+  font: 400 11.5px/1.4 var(--mono);
+  color: var(--muted);
 }
 #anchor-record {
   height: 420px;
@@ -967,7 +973,7 @@ body.scrolled .scroll-cue {
   font-weight: 400;
 }
 
-/* 05 · PATH */
+/* 04 · PATH */
 .path-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1025,6 +1031,9 @@ body.scrolled .scroll-cue {
   border: 2px solid var(--accent);
   box-shadow: 0 0 0 4px rgba(3, 5, 8, 0.9), 0 0 12px rgba(127, 200, 255, 0.45);
 }
+.tl-item.is-now::before {
+  background: var(--accent);
+}
 .tl-item.is-soon::before {
   border-color: var(--gold);
   box-shadow: 0 0 0 4px rgba(3, 5, 8, 0.9), 0 0 14px rgba(242, 198, 99, 0.55);
@@ -1041,6 +1050,7 @@ body.scrolled .scroll-cue {
 }
 .when.soon {
   color: var(--gold);
+  text-transform: uppercase;
 }
 .when.soon::before {
   content: "";
@@ -1084,6 +1094,13 @@ body.scrolled .scroll-cue {
 }
 .org-ikerlan {
   height: 20px;
+}
+
+.lang-block {
+  margin-top: 44px;
+}
+.lang-block .col-title {
+  margin-bottom: 16px;
 }
 
 /* 06 · CONTACT */
@@ -1146,7 +1163,7 @@ main > section#contact {
   }
   #anchor-record {
     order: -1;
-    height: 225px;
+    height: 310px;
   }
 }
 
@@ -1188,9 +1205,6 @@ main > section#contact {
   }
   .term-kpi:nth-child(4) {
     border-top: 1px solid var(--line);
-  }
-  .seg-tabs button {
-    min-height: 44px;
   }
 }
 

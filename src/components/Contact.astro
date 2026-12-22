@@ -1,5 +1,6 @@
 ---
 // 06 · Contact: true 50%/50% geometric center inside the 3D orbital halo + production footer.
+import { contact, cvPath } from "../data/profile";
 ---
 
 <section id="contact">
@@ -8,13 +9,13 @@
     <h2 data-es="Hablemos.">Let&rsquo;s talk.</h2>
     <p data-es="Abierto a oportunidades en finanzas cuantitativas.">Open to quantitative finance opportunities.</p>
     <div class="ctas">
-      <a class="btn primary" href="mailto:uelorriaga001@gmail.com">Email</a>
-      <a class="btn" href="https://linkedin.com/in/uelorriaga001" target="_blank" rel="noopener">LinkedIn</a>
-      <a class="btn" href="https://github.com/un4rch" target="_blank" rel="noopener">GitHub</a>
-      <a class="btn cv" href="#contact"></a>
+      <a class="btn primary" href={`mailto:${contact.email}`}>Email</a>
+      <a class="btn" href={contact.linkedin} target="_blank" rel="noopener">LinkedIn</a>
+      <a class="btn" href={contact.github} target="_blank" rel="noopener">GitHub</a>
+      <a class="btn cv" href={cvPath("en")} download>Download CV</a>
     </div>
   </div>
-  <footer data-es="Unai Elorriaga Aramburu · Los datos marcados como ejemplo son ilustrativos">
-    Unai Elorriaga Aramburu · Data marked as sample is illustrative
+  <footer data-es="Unai Elorriaga Aramburu · La cuenta FTMO opera con capital simulado">
+    Unai Elorriaga Aramburu · The FTMO account trades simulated capital
   </footer>
 </section>
