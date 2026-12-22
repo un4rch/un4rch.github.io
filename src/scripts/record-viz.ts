@@ -1,5 +1,6 @@
-// Track-record 3D shape: a Monte Carlo of the FTMO challenge. Each line is one simulated account
-// that ends where it is decided: at the profit target (passed) or at the maximum loss (failed).
+// Track-record 3D shape: a Monte Carlo of a hypothetical strategy under the limits of the account.
+// Each line is one simulated path that ends at the profit target or at the maximum loss.
+// It sits next to real results, so it must never show counts or wording that read as a track record.
 import type { L10n } from "../data/profile";
 
 type Vec = [number, number, number];
@@ -36,12 +37,10 @@ export function simulateChallenge({ targetPct, maxLossPct }: Limits, size: numbe
     return path;
   });
   const isFailed = (path: number[]): boolean => path[path.length - 1] <= maxLossPct;
-  // Depth has a meaning: passed accounts from fastest to slowest, failed ones in front
+  // Depth has a meaning: paths that reach the target from fastest to slowest, the rest in front
   accounts.sort((a, b) => Number(isFailed(a)) - Number(isFailed(b)) || a.length - b.length);
   const longest = Math.max(...accounts.map((path) => path.length - 1));
   const failed = accounts.map(isFailed);
-  const lost = failed.filter(Boolean).length;
-  const passed = size - lost;
 
   // Drawn paths keep the start and the outcome and smooth out the trade-by-trade noise
   const drawn = accounts.map((path) => {
@@ -72,20 +71,20 @@ export function simulateChallenge({ targetPct, maxLossPct }: Limits, size: numbe
       {
         at: [-1.15, y(targetPct), 0.6],
         align: "left",
-        text: { en: `${passed} passed · +${targetPct}%`, es: `${passed} aprobadas · +${targetPct}%` },
+        text: { en: `profit target +${targetPct}%`, es: `objetivo +${targetPct}%` },
       },
       {
         at: [-1.15, y(maxLossPct), -0.6],
         align: "left",
         below: true,
         failed: true,
-        text: { en: `${lost} failed · −${-maxLossPct}%`, es: `${lost} suspendidas · −${-maxLossPct}%` },
+        text: { en: `maximum loss −${-maxLossPct}%`, es: `pérdida máxima −${-maxLossPct}%` },
       },
     ],
     limits: [{ corners: plane(targetPct) }, { corners: plane(maxLossPct), failed: true }],
     caption: {
-      en: `<strong>ONE STRATEGY, ${size} ACCOUNTS</strong> · simulation: ${WIN_RATE * 100}% win rate, ${REWARD}:1 reward, ${RISK}% risk per trade`,
-      es: `<strong>UNA ESTRATEGIA, ${size} CUENTAS</strong> · simulación: ${WIN_RATE * 100}% de acierto, ratio ${String(REWARD).replace(".", ",")}:1, ${RISK}% de riesgo por operación`,
+      en: "<strong>MONTE CARLO SIMULATION</strong> · one strategy can end at the target or at the limit. Hypothetical example, not my results",
+      es: "<strong>SIMULACIÓN DE MONTECARLO</strong> · una misma estrategia puede acabar en el objetivo o en el límite. Ejemplo hipotético, no son mis resultados",
     },
   };
 }

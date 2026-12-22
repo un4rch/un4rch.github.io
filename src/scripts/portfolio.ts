@@ -278,7 +278,7 @@ function strandPoint(row: number, prog: number): [number, number, number] {
   ];
 }
 
-// Seed picked so the 25 accounts match the long-run pass rate of the simulation (84%)
+// Seed picked so the 25 paths split like the long-run simulation does (84% reach the target)
 const challenge = simulateChallenge(
   { targetPct: recordData?.targetPct ?? 10, maxLossPct: recordData?.maxLossPct ?? -10 },
   G,
@@ -372,6 +372,13 @@ const dragState: Record<DragKey, { yaw: number; pitch: number }> = {
   proj: { yaw: 0, pitch: 0 },
   record: { yaw: 0, pitch: 0 },
 };
+// The Monte Carlo only reads from the front (time runs left to right), so it tilts and springs back
+const DRAG_LIMIT: Record<DragKey, { yaw: number; pitch: number }> = {
+  skills: { yaw: Infinity, pitch: 0.35 },
+  proj: { yaw: Infinity, pitch: 0.35 },
+  record: { yaw: 0.35, pitch: 0.14 },
+};
+const within = (v: number, limit: number): number => Math.max(-limit, Math.min(limit, v));
 let drag: { key: DragKey; x: number; y: number } | null = null;
 const dragTargets: [string, DragKey][] = [
   ["#anchor-skills", "skills"],
@@ -387,13 +394,15 @@ dragTargets.forEach(([sel, key]) => {
   };
   el.onpointermove = (e) => {
     if (!drag || drag.key !== key) return;
-    dragState[key].yaw += (e.clientX - drag.x) * 0.0085;
-    dragState[key].pitch = clamp((dragState[key].pitch + (e.clientY - drag.y) * 0.004 + 0.35) / 0.7) * 0.7 - 0.35;
+    const state = dragState[key];
+    state.yaw = within(state.yaw + (e.clientX - drag.x) * 0.0085, DRAG_LIMIT[key].yaw);
+    state.pitch = within(state.pitch + (e.clientY - drag.y) * 0.004, DRAG_LIMIT[key].pitch);
     drag = { key, x: e.clientX, y: e.clientY };
     if (calm) drawManifold(performance.now());
   };
   el.onpointerup = el.onpointercancel = () => {
     drag = null;
+    if (calm) drawManifold(performance.now());
   };
 });
 
@@ -641,6 +650,11 @@ function drawManifold(time: number): void {
 
   for (let k = 0; k < 2; k++) projW[k] += ((k === activeProj ? 1 : 0) - projW[k]) * (calm ? 1 : 0.11);
   for (let k = 0; k < 4; k++) peakBoost[k] += ((k === activePeak ? 1.28 : 1.0) - peakBoost[k]) * (calm ? 1 : 0.14);
+
+  if (drag?.key !== "record") {
+    dragState.record.yaw *= calm ? 0 : 0.9;
+    dragState.record.pitch *= calm ? 0 : 0.9;
+  }
 
   // 1) Persistent deep-space dust
   for (let i = 0; i < DUST_N; i++) {
