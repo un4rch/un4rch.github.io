@@ -29,14 +29,8 @@ import { skills, stack } from "../data/profile";
           {
             stack.map((s) => (
               <span class="chip">
-                {s.icon && (
-                  <img
-                    class:list={["lg", s.wordmark && "wide"]}
-                    src={`/icons/${s.icon}.svg`}
-                    alt={s.wordmark ? s.name : ""}
-                  />
-                )}
-                {!s.wordmark && s.name}
+                <img class="lg" src={`/icons/${s.icon}.svg`} alt="" />
+                {s.name}
               </span>
             ))
           }

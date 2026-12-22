@@ -1,8 +1,9 @@
 import { cvPath, projects, type L10n, type Lang } from "../data/profile";
 import type { TrackRecord } from "../lib/ftmo";
+import { simulateChallenge } from "./record-viz";
 
 type DragKey = "skills" | "proj" | "record";
-type ShapeKey = "stars" | "mc" | "proj0" | "proj1" | "record" | "helix" | "skills" | "orbit";
+type ShapeKey = "stars" | "strands" | "proj0" | "proj1" | "record" | "helix" | "skills" | "orbit";
 type ActiveShape = ShapeKey | "proj";
 
 /** Section ids in page order: they drive the scroll morph of the 3D manifold. */
@@ -19,7 +20,6 @@ interface ChapterCam {
   wireU: number;
   wireV: number;
   dotA: number;
-  sigA: number;
 }
 
 const $ = <T extends Element = HTMLElement>(s: string): T | null => document.querySelector<T>(s);
@@ -193,32 +193,14 @@ function renderProjects(): void {
 /* =========================================================================
    3. UNIFIED 3D QUANTITATIVE MANIFOLD ENGINE (#stage)
       625 vertices morphing seamlessly E2E from Hero to Contact
-      Shapes: stars -> mc -> record -> proj(0|1) -> helix -> skills -> orbit
+      Shapes: stars -> strands -> record -> proj(0|1) -> helix -> skills -> orbit
    ========================================================================= */
 const recordData = JSON.parse($("#ftmo-data")?.textContent ?? "null") as TrackRecord | null;
-
-// Pass-probability surface: chance of reaching the profit target before the maximum loss, as a
-// diffusion between two barriers taken from the account rules. Ignores the daily loss limit.
-const RRR = 1.5;
-const WIN_RANGE: [number, number] = [0.3, 0.55];
-const RISK_RANGE: [number, number] = [0.0025, 0.02];
-const BREAK_EVEN = 1 / (1 + RRR);
-const breakEvenU = ((BREAK_EVEN - WIN_RANGE[0]) / (WIN_RANGE[1] - WIN_RANGE[0])) * 2 - 1;
-const upBarrier = (recordData?.targetPct ?? 10) / 100;
-const downBarrier = Math.abs(recordData?.maxLossPct ?? 10) / 100;
-function passProbability(winRate: number, risk: number): number {
-  const edge = winRate * RRR - (1 - winRate);
-  const variance = winRate * RRR ** 2 + (1 - winRate) - edge ** 2;
-  const theta = (2 * edge) / (risk * variance);
-  if (Math.abs(theta) < 1e-6) return downBarrier / (upBarrier + downBarrier);
-  const down = Math.exp(theta * downBarrier);
-  return (down - 1) / (down - Math.exp(-theta * upBarrier));
-}
 
 const G = 25;
 const N = G * G;
 const rM = rng(29);
-const SHAPES: ShapeKey[] = ["stars", "mc", "proj0", "proj1", "record", "helix", "skills", "orbit"];
+const SHAPES: ShapeKey[] = ["stars", "strands", "proj0", "proj1", "record", "helix", "skills", "orbit"];
 const POS = Object.fromEntries(SHAPES.map((k) => [k, new Float32Array(N * 3)])) as Record<ShapeKey, Float32Array>;
 const setP = (k: ShapeKey, i: number, x: number, y: number, z: number): void => {
   const o = i * 3;
@@ -271,7 +253,37 @@ $$<HTMLElement>(".skill[data-peak]").forEach((el) => {
   el.onpointerleave = el.onblur = off;
 });
 
-const mcMean: [number, number, number][] = Array.from({ length: G }, () => [0, 0, 0]);
+// About: each stage of the bio joins as a strand and stays in the same cable
+const STRANDS: { label: L10n; year: number; rgb: string; rows: [number, number]; x0: number; y0: number; join: number }[] = [
+  { label: { en: "Engineering", es: "Ingeniería" }, year: 2019, rgb: "226,236,248", rows: [0, 8], x0: -1.2, y0: 0, join: -1.2 },
+  { label: { en: "AI", es: "IA" }, year: 2024, rgb: "127,200,255", rows: [9, 16], x0: -0.72, y0: -0.8, join: 0.02 },
+  { label: { en: "Markets", es: "Mercados" }, year: 2025, rgb: "242,198,99", rows: [17, 24], x0: -0.26, y0: 0.8, join: 0.52 },
+];
+const STRAND_END = 1.2;
+const strandOf = (row: number): number => STRANDS.findIndex(({ rows }) => row <= rows[1]);
+function strandPoint(row: number, prog: number): [number, number, number] {
+  const idx = strandOf(row);
+  const { rows, x0, y0, join } = STRANDS[idx];
+  const k = ((row - rows[0]) / (rows[1] - rows[0])) * 2 - 1;
+  const px = lerp(x0, STRAND_END, prog);
+  const joined = join <= x0 ? 1 : smoothstep(x0, join, px);
+  const along = (px + STRAND_END) / (2 * STRAND_END);
+  const angle = (idx * Math.PI * 2) / 3 + along * 9;
+  const radius = lerp(0.2, 0.075, along) * smoothstep(0.05, 0.5, along);
+  const spread = lerp(0.17, 0.03, smoothstep(x0, STRAND_END * 0.9, px)) * (1 + 0.25 * Math.sin(px * 7 + k * 5));
+  return [
+    px,
+    lerp(y0, Math.cos(angle) * radius, joined) + k * spread,
+    Math.sin(angle) * radius * joined + (1 - k * k) * spread,
+  ];
+}
+
+// Seed picked so the 25 accounts match the long-run pass rate of the simulation (84%)
+const challenge = simulateChallenge(
+  { targetPct: recordData?.targetPct ?? 10, maxLossPct: recordData?.maxLossPct ?? -10 },
+  G,
+  rng(160),
+);
 
 const PIPE_STAGES: [number, string][] = [
   [-1, "Repos"],
@@ -305,8 +317,6 @@ const attackPath: [number, number, number][] = [];
 {
   for (let r = 0; r < G; r++) {
     const v = (r / (G - 1)) * 2 - 1;
-    let mcY = 0;
-    const mcTrend = -0.008 + v * 0.024;
 
     for (let c = 0; c < G; c++) {
       const i = r * G + c;
@@ -320,14 +330,8 @@ const attackPath: [number, number, number][] = [];
       // 0) stars (Hero)
       setP("stars", i, u * 2.15 + (rM() - 0.5) * 0.32, (rM() * 2 - 1) * 1.45, (rM() * 2 - 1) * 0.9);
 
-      // 1) mc (About)
-      if (c) mcY += gauss(rM) * 0.092 + mcTrend;
-      const my = clamp((mcY + 1.2) / 2.4) * 1.75 - 0.88;
-      const mz = v * 0.58 * Math.sqrt(prog);
-      setP("mc", i, u * 1.18, my, mz);
-      mcMean[c][0] += (u * 1.18) / G;
-      mcMean[c][1] += my / G;
-      mcMean[c][2] += mz / G;
+      // 1) strands (About)
+      setP("strands", i, ...strandPoint(r, prog));
 
       // 2) skills (Skill Surface 3D)
       const sz = SKILL_PEAKS.reduce(
@@ -344,10 +348,8 @@ const attackPath: [number, number, number][] = [];
       // 4) proj1 (Adversarial loss surface)
       setP("proj1", i, ...lossPoint(u, v));
 
-      // 5) record (Challenge pass probability: win rate x risk per trade)
-      const winRate = lerp(WIN_RANGE[0], WIN_RANGE[1], (u + 1) / 2);
-      const risk = lerp(RISK_RANGE[1], RISK_RANGE[0], (v + 1) / 2);
-      setP("record", i, u * 1.08, 0.42 - passProbability(winRate, risk) * 0.92, v * 1.08);
+      // 5) record (Track record)
+      setP("record", i, ...challenge.point(r, c));
 
       // 6) helix (Path)
       const theta = v * Math.PI * 1.7 + (c % 2 === 0 ? 0 : Math.PI);
@@ -359,12 +361,6 @@ const attackPath: [number, number, number][] = [];
       const oRad = 1.06 + (r / (G - 1)) * 0.72;
       const oTilt = Math.sin(oAng * 2 + v) * 0.16;
       setP("orbit", i, Math.cos(oAng) * oRad, Math.sin(oAng) * oRad * 0.92, oTilt);
-    }
-  }
-
-  for (let pass = 0; pass < 3; pass++) {
-    for (let c = 1; c < G - 1; c++) {
-      mcMean[c][1] = (mcMean[c - 1][1] + mcMean[c][1] * 2 + mcMean[c + 1][1]) * 0.25;
     }
   }
 
@@ -454,13 +450,12 @@ function chapterState(chapter: Chapter, w: number, h: number, time: number): Cha
       wireU: 0,
       wireV: 0,
       dotA: 0.58,
-      sigA: 0,
     };
   }
   if (chapter === "about") {
     const s = slotRect(anchors.about, 0.72, 0.5, Math.min(w, h) * 0.24);
     return {
-      shape: "mc",
+      shape: "strands",
       cx: s.cx,
       cy: s.cy,
       sc: s.sc * (narrow ? 0.96 : 1.06),
@@ -469,7 +464,6 @@ function chapterState(chapter: Chapter, w: number, h: number, time: number): Cha
       wireU: 1.0,
       wireV: 0,
       dotA: 0.24,
-      sigA: 1.0,
     };
   }
   if (chapter === "skills") {
@@ -484,7 +478,6 @@ function chapterState(chapter: Chapter, w: number, h: number, time: number): Cha
       wireU: 1.0,
       wireV: 1.0,
       dotA: 0.16,
-      sigA: 0,
     };
   }
   if (chapter === "projects") {
@@ -501,22 +494,20 @@ function chapterState(chapter: Chapter, w: number, h: number, time: number): Cha
       wireU: 1.0,
       wireV: 1.0,
       dotA: 0.2,
-      sigA: 0,
     };
   }
   if (chapter === "record") {
-    const s = slotRect(anchors.record, 0.78, 0.54, Math.min(w, h) * 0.22);
+    const s = slotRect(anchors.record, 0.22, 0.54, Math.min(w, h) * 0.22);
     return {
       shape: "record",
       cx: s.cx,
       cy: s.cy,
-      sc: s.sc * (narrow ? 0.96 : 1.08),
-      yaw: 0.36 + Math.sin(tSlow * 0.65) * 0.08 + dragState.record.yaw,
-      pitch: 0.42 + dragState.record.pitch,
+      sc: s.sc * 1.02,
+      yaw: -0.16 + Math.sin(tSlow * 0.65) * 0.08 + dragState.record.yaw,
+      pitch: 0.2 + dragState.record.pitch,
       wireU: 1.0,
-      wireV: 0.8,
-      dotA: 0.14,
-      sigA: 0,
+      wireV: 0,
+      dotA: 0,
     };
   }
   if (chapter === "path") {
@@ -530,7 +521,6 @@ function chapterState(chapter: Chapter, w: number, h: number, time: number): Cha
       wireU: narrow ? 0.08 : 0.22,
       wireV: narrow ? 0.05 : 0.15,
       dotA: narrow ? 0.05 : 0.14,
-      sigA: 0,
     };
   }
   const cr = anchors.contact ? anchors.contact.getBoundingClientRect() : null;
@@ -549,7 +539,6 @@ function chapterState(chapter: Chapter, w: number, h: number, time: number): Cha
     wireU: 0,
     wireV: 0,
     dotA: 0.44,
-    sigA: 0,
   };
 }
 
@@ -622,6 +611,7 @@ const SELEV = new Float32Array(N);
 const tmpA: [number, number, number] = [0, 0, 0];
 const tmpB: [number, number, number] = [0, 0, 0];
 const ACC = "127,200,255";
+const FAIL = "248,122,122";
 const stageCanvas = $<HTMLCanvasElement>("#stage");
 
 function project3D(
@@ -671,13 +661,17 @@ function drawManifold(time: number): void {
   const sc = lerp(stA.sc, stB.sc, te);
   const yaw = lerpAngle(stA.yaw, stB.yaw, te);
   const pitch = lerpAngle(stA.pitch, stB.pitch, te);
-  const wireU = lerp(stA.wireU, stB.wireU, te);
-  const wireV = lerp(stA.wireV, stB.wireV, te);
-  const dotA = lerp(stA.dotA, stB.dotA, te);
-  const sigA = lerp(stA.sigA, stB.sigA, te);
+  // On phones the Path helix sits right behind the text: brighten late, fade early
+  let tb = te;
+  if (w <= 860 && a === "path") tb = te ** 3;
+  if (w <= 860 && b === "path") tb = 1 - (1 - te) ** 3;
+  const wireU = lerp(stA.wireU, stB.wireU, tb);
+  const wireV = lerp(stA.wireV, stB.wireV, tb);
+  const dotA = lerp(stA.dotA, stB.dotA, tb);
 
   const weight = (chapter: Chapter): number => (a === chapter ? 1 - te : 0) + (b === chapter ? te : 0);
   const wHero = weight("top");
+  const wAbout = weight("about");
   const wSkills = weight("skills");
   const wProj = weight("projects");
   const wRec = weight("record");
@@ -767,61 +761,92 @@ function drawManifold(time: number): void {
 
   // 4) Longitudinal wires
   const cleanWireU = wireU * smoothstep(0.58, 0.96, 1 - wHero);
-  const isLosingEdge = (u: number): boolean => wRec > 0.55 && u <= breakEvenU;
+  const tint = (row: number): string | null => {
+    if (wAbout > 0.55) return STRANDS[strandOf(row)].rgb;
+    return wRec > 0.55 && challenge.failed[row] ? FAIL : null;
+  };
   if (cleanWireU > 0.015) {
     for (let r = 0; r < G; r++) {
+      const rgb = tint(r);
+      const failed = rgb === FAIL;
       for (let c = 0; c < G - 1; c++) {
         const i0 = r * G + c;
         const i1 = i0 + 1;
-        const zm = (SELEV[i0] + SELEV[i1]) * 0.5;
-        const gold = isLosingEdge(((c + 0.5) / (G - 1)) * 2 - 1);
-        const al = (gold ? 0.2 + 0.44 * zm : 0.11 + 0.44 * zm) * cleanWireU;
+        const zm = failed ? 1 : (SELEV[i0] + SELEV[i1]) * 0.5;
+        // Track record: paths fade in from the common start, so the outcome stands out
+        const fade = lerp(1, (failed ? 0.3 : 0.14) + 0.76 * (c / (G - 2)) ** 1.4, wRec);
+        const al = (rgb ? 0.2 + 0.44 * zm : 0.11 + 0.44 * zm) * cleanWireU * fade;
         x.beginPath();
         x.moveTo(SX[i0], SY[i0]);
         x.lineTo(SX[i1], SY[i1]);
-        x.strokeStyle = gold
-          ? `rgba(242,198,99,${al})`
-          : `rgba(${Math.round(100 + 100 * zm)},${Math.round(172 + 68 * zm)},255,${al})`;
+        x.strokeStyle = `rgba(${rgb ?? `${Math.round(100 + 100 * zm)},${Math.round(172 + 68 * zm)},255`},${al})`;
         x.lineWidth = 0.7 + 0.68 * zm;
         x.stroke();
       }
     }
   }
 
-  // 4b) Track Record: break-even win rate on the floor + axis range
+  // 4b) About and Track Record: labels that explain the shape
+  type Label = { at: [number, number, number]; text: string; rgb?: string; align?: CanvasTextAlign; below?: boolean };
+  const drawLabels = (labels: Label[], alpha: number): void => {
+    x.font = `500 ${sc < 130 ? 10 : 11.5}px "JetBrains Mono", Consolas, monospace`;
+    for (const { at, text, rgb = "255,255,255", align = "center", below } of labels) {
+      const [lx, py] = project3D(...at, cx, cy, sc, cyaw, syaw, cpitch, spitch);
+      const ly = py + (below ? 22 : -12);
+      x.textAlign = align;
+      x.lineWidth = 4;
+      x.lineJoin = "round";
+      x.strokeStyle = `rgba(4,6,12,${0.85 * alpha})`;
+      x.strokeText(text, lx, ly);
+      x.fillStyle = `rgba(${rgb},${0.92 * alpha})`;
+      x.fillText(text, lx, ly);
+    }
+  };
+  const dAbout = smoothstep(0.64, 0.96, wAbout);
+  if (dAbout > 0.02) {
+    drawLabels(
+      STRANDS.map(({ label, year, rgb, x0, y0 }) => ({
+        at: [x0, y0 - 0.17, 0],
+        text: `${year} ${label[lang]}`,
+        rgb,
+        align: "left",
+      })),
+      dAbout,
+    );
+    drawLabels([{ at: [STRAND_END, -0.09, 0], text: lang === "en" ? "today" : "hoy" }], dAbout);
+    const [ex, ey] = project3D(STRAND_END, 0, 0, cx, cy, sc, cyaw, syaw, cpitch, spitch);
+    const glow = x.createRadialGradient(ex, ey, 0, ex, ey, 18);
+    glow.addColorStop(0, `rgba(255,255,255,${0.95 * dAbout})`);
+    glow.addColorStop(0.25, `rgba(${ACC},${0.55 * dAbout})`);
+    glow.addColorStop(1, `rgba(${ACC},0)`);
+    x.fillStyle = glow;
+    x.beginPath();
+    x.arc(ex, ey, 18, 0, Math.PI * 2);
+    x.fill();
+  }
   const dRec = smoothstep(0.64, 0.96, wRec);
   if (dRec > 0.02) {
-    const floor = (u: number, z: number) =>
-      project3D(u * 1.08, 0.44, z, cx, cy, sc, cyaw, syaw, cpitch, spitch);
-    const front = (u: number) => {
-      const p0 = floor(u, -1.12);
-      const p1 = floor(u, 1.12);
-      return p0[1] >= p1[1] ? p0 : p1;
-    };
-    const [b0x, b0y] = floor(breakEvenU, -1.12);
-    const [b1x, b1y] = floor(breakEvenU, 1.12);
-    x.strokeStyle = `rgba(242,198,99,${0.48 * dRec})`;
-    x.lineWidth = 1;
-    x.setLineDash([4, 5]);
-    x.beginPath();
-    x.moveTo(b0x, b0y);
-    x.lineTo(b1x, b1y);
-    x.stroke();
-    x.setLineDash([]);
-
-    x.font = '500 10.5px "JetBrains Mono", Consolas, monospace';
-    x.textAlign = "center";
-    x.fillStyle = `rgba(255,255,255,${0.62 * dRec})`;
-    for (const [u, rate] of [
-      [-1, WIN_RANGE[0]],
-      [1, WIN_RANGE[1]],
-    ]) {
-      const [lx, ly] = front(u);
-      x.fillText(`${Math.round(rate * 100)}%`, lx, ly + 16);
+    for (const { corners, failed } of challenge.limits) {
+      x.beginPath();
+      for (const corner of corners) {
+        const [px, py] = project3D(...corner, cx, cy, sc, cyaw, syaw, cpitch, spitch);
+        x.lineTo(px, py);
+      }
+      x.closePath();
+      x.fillStyle = `rgba(${failed ? FAIL : ACC},${0.1 * dRec})`;
+      x.fill();
     }
-    const [bx, by] = front(breakEvenU);
-    x.fillStyle = `rgba(242,198,99,${0.9 * dRec})`;
-    x.fillText(`break-even ${Math.round(BREAK_EVEN * 100)}%`, bx, by + 16);
+    challenge.failed.forEach((failed, row) => {
+      const end = row * G + G - 1;
+      x.fillStyle = `rgba(${failed ? FAIL : ACC},${dRec})`;
+      x.beginPath();
+      x.arc(SX[end], SY[end], failed ? 3.4 : 2.6, 0, Math.PI * 2);
+      x.fill();
+    });
+    drawLabels(
+      challenge.labels.map(({ text, failed, ...label }) => ({ ...label, text: text[lang], rgb: failed ? FAIL : ACC })),
+      dRec,
+    );
   }
 
   // 5) Transverse wires
@@ -832,35 +857,15 @@ function drawManifold(time: number): void {
         const i0 = r * G + c;
         const i1 = i0 + G;
         const zm = (SELEV[i0] + SELEV[i1]) * 0.5;
-        const gold = isLosingEdge((c / (G - 1)) * 2 - 1);
         const al = (0.1 + 0.44 * zm) * cleanWireV;
         x.beginPath();
         x.moveTo(SX[i0], SY[i0]);
         x.lineTo(SX[i1], SY[i1]);
-        x.strokeStyle = gold
-          ? `rgba(242,198,99,${al})`
-          : `rgba(${Math.round(100 + 100 * zm)},${Math.round(172 + 68 * zm)},255,${al})`;
+        x.strokeStyle = `rgba(${Math.round(100 + 100 * zm)},${Math.round(172 + 68 * zm)},255,${al})`;
         x.lineWidth = 0.7 + 0.6 * zm;
         x.stroke();
       }
     }
-  }
-
-  // 6) About 3D Monte Carlo extracted signal curve
-  const cleanSig = sigA * smoothstep(0.65, 0.96, 1 - wHero);
-  if (cleanSig > 0.02) {
-    x.beginPath();
-    for (let c = 0; c < G; c++) {
-      const [mx, my] = project3D(mcMean[c][0], mcMean[c][1], mcMean[c][2], cx, cy, sc, cyaw, syaw, cpitch, spitch);
-      if (c === 0) x.moveTo(mx, my);
-      else x.lineTo(mx, my);
-    }
-    x.strokeStyle = `rgba(${ACC},${0.2 * cleanSig})`;
-    x.lineWidth = 7;
-    x.stroke();
-    x.strokeStyle = `rgba(210,238,255,${0.86 * cleanSig})`;
-    x.lineWidth = 1.8;
-    x.stroke();
   }
 
   // 7) Projects: pipeline stages and attack path
@@ -1069,12 +1074,7 @@ function updateRecordMetrics(): void {
     lang === "en" ? `Account balance: ${fmtPct(ret)}` : `Balance de la cuenta: ${fmtPct(ret)}`,
   );
   const recCap = $<HTMLElement>("#rec-caption");
-  if (recCap) {
-    recCap.innerHTML =
-      lang === "en"
-        ? `<strong>PASS PROBABILITY 3D</strong> · win rate × risk · theoretical, ${fmtNum(RRR, 1)}:1 reward`
-        : `<strong>PROBABILIDAD DE ÉXITO 3D</strong> · acierto × riesgo · teórica, ratio ${fmtNum(RRR, 1)}:1`;
-  }
+  if (recCap) recCap.innerHTML = challenge.caption[lang];
 }
 
 function drawEquity(time: number): void {
@@ -1120,8 +1120,8 @@ function drawEquity(time: number): void {
     x.fillStyle = "rgba(127,200,255,0.92)";
     x.fillText(lang === "en" ? "Profit target" : "Objetivo", EQ_PAD.l + 4, toY(targetPct) - 4);
   }
-  hLine(maxLossPct, "rgba(242,198,99,0.5)", [6, 5]);
-  x.fillStyle = "rgba(242,198,99,0.92)";
+  hLine(maxLossPct, `rgba(${FAIL},0.5)`, [6, 5]);
+  x.fillStyle = `rgba(${FAIL},0.92)`;
   x.fillText(lang === "en" ? "Maximum loss" : "Pérdida máxima", EQ_PAD.l + 4, toY(maxLossPct) - 4);
 
   if (!n) return;
@@ -1279,17 +1279,6 @@ const revealIo = new IntersectionObserver(
       if (!e.isIntersecting) return;
       revealIo.unobserve(e.target);
       e.target.classList.add("on");
-      e.target.querySelectorAll<HTMLElement>("[data-count]").forEach((el) => {
-        const t0 = performance.now();
-        const end = Number(el.dataset.count ?? 0);
-        const step = (now: number) => {
-          const t = calm ? 1 : clamp((now - t0) / 1100);
-          const val = Math.round(end * easeOutCubic(t));
-          el.textContent = val < 10 ? `0${val}` : String(val);
-          if (t < 1) requestAnimationFrame(step);
-        };
-        requestAnimationFrame(step);
-      });
     }),
   { threshold: 0.12 },
 );

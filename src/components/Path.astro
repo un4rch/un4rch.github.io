@@ -44,11 +44,13 @@ const columns = [
           {col === 1 && (
             <div class="lang-block reveal">
               <h3 class="col-title" data-es="Idiomas">Languages</h3>
-              <div class="chips">
-                {languages.map(({ name, level }) => (
-                  <span class="chip" data-es={`${name.es} · ${level.es}`}>{`${name.en} · ${level.en}`}</span>
-                ))}
-              </div>
+              {languages.map(({ name, level, cefr }) => (
+                <div class="lang-row" style={`--fill:${(cefr / 6) * 100}%`}>
+                  <span data-es={name.es}>{name.en}</span>
+                  <span class="lang-level" data-es={level.es}>{level.en}</span>
+                  <i class="lang-bar" aria-hidden="true" />
+                </div>
+              ))}
             </div>
           )}
         </div>

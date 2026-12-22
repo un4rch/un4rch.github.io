@@ -21,6 +21,22 @@ export const summary: L10n = {
   es: "Ingeniero informático en el Front Office de Mercados Públicos de LABORAL Kutxa. Antes llevé modelos de IA financiera a producción en la misma entidad e investigué seguridad de la IA en Ikerlan.",
 };
 
+/** Longer, first-person version for the website. */
+export const bio: L10n[] = [
+  {
+    en: "I work in the Public Markets Front Office at LABORAL Kutxa, on discretionary portfolio management, asset allocation and quantitative research.",
+    es: "Trabajo en el Front Office de Mercados Públicos de LABORAL Kutxa, en gestión discrecional de carteras, asset allocation y quantitative research.",
+  },
+  {
+    en: "I came to markets from technology. I studied computer engineering, researched AI security at Ikerlan and then took corporate bond and asset allocation models into production.",
+    es: "Llegué a los mercados desde la tecnología. Estudié ingeniería informática, investigué seguridad de la IA en Ikerlan y después llevé a producción modelos de renta fija privada y asset allocation.",
+  },
+  {
+    en: "Today I use all three to develop strategies and analyse the market.",
+    es: "Hoy uso las tres cosas para desarrollar estrategias y analizar el mercado.",
+  },
+];
+
 interface Org {
   name: L10n;
   logo?: { src: string; className: string };
@@ -122,10 +138,11 @@ export const education: Entry[] = [
   },
 ];
 
-export const languages: { name: L10n; level: L10n }[] = [
-  { name: { en: "Basque", es: "Euskera" }, level: { en: "native", es: "nativo" } },
-  { name: { en: "Spanish", es: "Castellano" }, level: { en: "native", es: "nativo" } },
-  { name: { en: "English", es: "Inglés" }, level: same("C1.1") },
+/** `cefr`: steps filled on the A1–C2 scale (C1.1 is halfway through C1). */
+export const languages: { name: L10n; level: L10n; cefr: number }[] = [
+  { name: { en: "Basque", es: "Euskera" }, level: { en: "native", es: "nativo" }, cefr: 6 },
+  { name: { en: "Spanish", es: "Castellano" }, level: { en: "native", es: "nativo" }, cefr: 6 },
+  { name: { en: "English", es: "Inglés" }, level: same("C1.1"), cefr: 4.5 },
 ];
 
 export interface Project {
@@ -212,17 +229,17 @@ export const skills: { area: L10n; text: L10n }[] = [
   },
 ];
 
-export const stack: { name: string; icon?: string; wordmark?: boolean }[] = [
-  { name: "Bloomberg", icon: "bloomberg", wordmark: true },
+export const stack: { name: string; icon: string }[] = [
+  { name: "Bloomberg", icon: "bloomberg" },
   { name: "Python", icon: "python" },
   { name: "SQL", icon: "database" },
-  { name: "PyTorch" },
-  { name: "scikit-learn" },
-  { name: "XGBoost" },
-  { name: "ONNX" },
-  { name: "Azure ML", icon: "cloud" },
-  { name: "Azure DevOps" },
-  { name: "MLflow" },
-  { name: "Teradata" },
+  { name: "PyTorch", icon: "pytorch" },
+  { name: "scikit-learn", icon: "scikit-learn" },
+  { name: "XGBoost", icon: "xgboost" },
+  { name: "ONNX", icon: "onnx" },
+  { name: "Azure ML", icon: "azure-ml" },
+  { name: "Azure DevOps", icon: "azure-devops" },
+  { name: "MLflow", icon: "mlflow" },
+  { name: "Teradata", icon: "teradata" },
   { name: "Git", icon: "git" },
 ];
