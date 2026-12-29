@@ -281,7 +281,7 @@ Dot opening(float along, float bright) {
   // 3) Cloud
   Dot cloud = star(bright);
 
-  // 4) Stream towards today
+  // 4) Stream towards the point where the three meet
   int id = int(aStream.x / 34.0);
   vec3 entry = uEntry[id];
   float sx = mix(entry.x, uNodeX, along);

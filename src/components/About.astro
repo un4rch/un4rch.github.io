@@ -1,9 +1,12 @@
 ---
-// 01 · About: pinned while the scroll brings in one stream of particles per stage of the biography.
-import { bio, streams } from "../data/profile";
+// 01 · About: pinned while the scroll brings in one stream of particles per paragraph, until they meet.
+import { bio, convergence, streams } from "../data/profile";
 
-let beat = 0;
-const paragraphs = bio.map((clauses) => clauses.map((text) => ({ text, beat: beat++ })));
+/** Before, inside and after the asterisks. */
+const paragraphs = bio.map(({ tone, text }) => {
+  const es = text.es.split("*");
+  return text.en.split("*").map((en, i) => ({ en, es: es[i], tone: i === 1 ? tone : undefined }));
+});
 ---
 
 <section id="about">
@@ -15,12 +18,10 @@ const paragraphs = bio.map((clauses) => clauses.map((text) => ({ text, beat: bea
       </div>
       <div class="about-bio">
         {
-          paragraphs.map((clauses) => (
+          paragraphs.map((parts, beat) => (
             <p>
-              {clauses.map(({ text, beat }) => (
-                <>
-                  <span class="clause" data-beat={beat} data-es={text.es}>{text.en}</span>{" "}
-                </>
+              {parts.map(({ en, es, tone }) => (
+                <span class="clause" data-beat={beat} data-tone={tone} data-es={es} set:text={en} />
               ))}
             </p>
           ))
@@ -34,6 +35,6 @@ const paragraphs = bio.map((clauses) => clauses.map((text) => ({ text, beat: bea
         </span>
       ))
     }
-    <span class="st-node" aria-hidden="true"><i></i><span data-es="hoy">today</span></span>
+    <span class="st-node" aria-hidden="true"><i></i><span data-es={convergence.es}>{convergence.en}</span></span>
   </div>
 </section>

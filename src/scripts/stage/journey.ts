@@ -332,11 +332,18 @@ export function createJourney({ canvas, photo, calm, paths, projects, skills, ch
   const clausesOf = (el: Element): HTMLElement[] => [...el.querySelectorAll<HTMLElement>("[data-beat]")];
   /** Part of its scene in which each clause lights up. */
   const beats: Record<"about" | "thesis" | "attack", [number, number][]> = {
-    about: [[-0.22, 0.05], [0.08, 0.3], [0.34, 0.5], [0.54, 0.76], [0.82, 0.96]],
+    about: [[-0.22, 0.14], [0.22, 0.46], [0.5, 0.74], [0.8, 0.96]],
     thesis: [[-0.42, -0.12], [0.16, 0.36], [0.56, 0.9]],
     attack: [[-0.16, 0.06], [0.22, 0.42], [0.8, 0.95]],
   };
   const [aboutText, thesisText, attackText] = [about, ...work.querySelectorAll(".proj-row")].map(clausesOf);
+  /** The pieces of a paragraph light up one after the other, each one for as long as its text. */
+  beats.about = beats.about.flatMap(([from, to], beat) => {
+    const lengths = aboutText.filter((el) => Number(el.dataset.beat) === beat).map((el) => el.textContent!.length);
+    const pace = (to - from) / lengths.reduce((sum, n) => sum + n, 0);
+    let at = from;
+    return lengths.map((n): [number, number] => [at, (at += n * pace)]);
+  });
   const light = (clauses: HTMLElement[], parts: [number, number][], at: number, all: boolean): void =>
     clauses.forEach((el, i) => {
       const [from, to] = parts[i];

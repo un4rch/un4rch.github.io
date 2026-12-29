@@ -22,37 +22,43 @@ export const summary: L10n = {
 };
 
 /**
- * Longer, first-person version for the website: paragraphs split into clauses, which light up with
- * the scroll. Clauses 1 to 3 go with the streams of the stage (BEATS in journey.ts).
+ * Who I am, for the website; the jobs are in `experience`. Each paragraph lights up with the scroll
+ * along with its stream of the stage, and the last one as the three meet (`about` in the beats of
+ * journey.ts). The text between asterisks keeps the colour of its `tone`.
  */
-export const bio: L10n[][] = [
-  [
-    {
-      en: "I work in the Public Markets Front Office at LABORAL Kutxa, on discretionary portfolio management, asset allocation and quantitative research.",
-      es: "Trabajo en el Front Office de Mercados Públicos de LABORAL Kutxa, en gestión discrecional de carteras, asset allocation y quantitative research.",
+export const bio: { tone: "engineering" | "ai" | "markets" | "quant"; text: L10n }[] = [
+  {
+    tone: "engineering",
+    text: {
+      en: "I’m a *computer engineer*: I break problems down, automate what repeats and build systems that hold up in production.",
+      es: "Soy *ingeniero informático*: descompongo problemas, automatizo lo que se repite y construyo sistemas que aguantan en producción.",
     },
-  ],
-  [
-    {
-      en: "I came to markets from technology. I studied computer engineering,",
-      es: "Llegué a los mercados desde la tecnología. Estudié ingeniería informática,",
+  },
+  {
+    tone: "ai",
+    text: {
+      en: "My passion is *AI and data analysis*: finding the signal in the noise, and understanding when and why a model fails.",
+      es: "Me apasionan *la IA y el análisis de datos*: encontrar la señal entre el ruido y entender cuándo y por qué falla un modelo.",
     },
-    {
-      en: "researched AI security at Ikerlan",
-      es: "investigué seguridad de la IA en Ikerlan",
+  },
+  {
+    tone: "markets",
+    text: {
+      en: "And I’m drawn to *the markets*, where data is plentiful, certainty is scarce and every decision carries a risk to measure.",
+      es: "Y me atraen *los mercados*, donde sobran los datos, faltan las certezas y cada decisión tiene un riesgo que medir.",
     },
-    {
-      en: "and then took corporate bond and asset allocation models into production.",
-      es: "y después llevé a producción modelos de renta fija privada y asset allocation.",
+  },
+  {
+    tone: "quant",
+    text: {
+      en: "It all converges in *quantitative finance*: turning an investment idea into a strategy that can be put to the test.",
+      es: "Todo converge en las *finanzas cuantitativas*: convertir una idea de inversión en una estrategia que se pueda poner a prueba.",
     },
-  ],
-  [
-    {
-      en: "Today I use all three to develop strategies and analyse the market.",
-      es: "Hoy uso las tres cosas para desarrollar estrategias y analizar el mercado.",
-    },
-  ],
+  },
 ];
+
+/** Where the streams meet. */
+export const convergence: L10n = { en: "Quantitative Finance", es: "Finanzas Cuantitativas" };
 
 /** Same order as the streams in journey.ts. */
 export const streams: { year: number; label: L10n }[] = [
