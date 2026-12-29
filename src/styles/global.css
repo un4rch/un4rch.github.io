@@ -1045,8 +1045,9 @@ body.scrolled .scroll-cue {
 .org {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  min-height: 28px;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  min-height: 34px;
   color: rgba(255, 255, 255, 0.78);
   font-size: 13.5px;
 }
@@ -1057,17 +1058,33 @@ body.scrolled .scroll-cue {
   flex: none;
   display: block;
 }
+.org-logo + .org-logo {
+  margin-left: 12px;
+}
+/* Heights set by eye, so that every logo carries the same visual weight */
+.org-kutxa {
+  height: 31px;
+}
+.org-ms {
+  height: 15px;
+  /* Shares its baseline with the logo next to it */
+  position: relative;
+  top: 4px;
+}
+.org-afi {
+  height: 20px;
+}
+.org-ikerlan {
+  height: 18px;
+}
 .org-cfa {
-  height: 22px;
+  height: 24px;
 }
 .org-mu {
   height: 34px;
 }
 .org-ehu {
-  height: 30px;
-}
-.org-ikerlan {
-  height: 20px;
+  height: 32px;
 }
 
 .lang-block {

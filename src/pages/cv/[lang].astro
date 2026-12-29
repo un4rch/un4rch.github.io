@@ -63,7 +63,7 @@ const timelines = [
                   <p class="side">{e.dates[lang]}</p>
                   <div>
                     <h3>
-                      {e.title[lang]} <span>{e.org.name[lang]}</span>
+                      {e.title[lang]} <span>{e.orgs.map((o) => o.name[lang]).join(" · ")}</span>
                     </h3>
                     {e.desc && <p>{e.desc[lang]}</p>}
                   </div>
@@ -133,7 +133,7 @@ const timelines = [
     --line: #d5dce4;
     background: #fff;
     color: var(--ink);
-    font: 400 9.1pt/1.43 "Inter Variable", Inter, sans-serif;
+    font: 400 9.1pt/1.4 "Inter Variable", Inter, sans-serif;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
@@ -141,7 +141,7 @@ const timelines = [
     width: 210mm;
     max-width: 100%;
     margin: 0 auto;
-    padding: 13mm 17mm 11mm;
+    padding: 12mm 17mm 10mm;
   }
   a {
     color: inherit;
@@ -173,13 +173,13 @@ const timelines = [
     color: var(--muted);
   }
   .summary {
-    max-width: 160mm;
+    max-width: 176mm;
     margin-top: 3.5mm;
     font-size: 9.6pt;
   }
   section {
-    margin-top: 4.6mm;
-    padding-top: 2.8mm;
+    margin-top: 3.5mm;
+    padding-top: 2.4mm;
     border-top: 0.3mm solid var(--line);
   }
   h2 {
@@ -194,7 +194,7 @@ const timelines = [
     break-inside: avoid;
   }
   article + article {
-    margin-top: 2mm;
+    margin-top: 1.5mm;
   }
   .side {
     font-size: 8.4pt;

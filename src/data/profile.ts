@@ -47,12 +47,26 @@ interface Org {
 export interface Entry {
   dates: L10n;
   title: L10n;
-  org: Org;
+  orgs: Org[];
   desc?: L10n;
   state?: "now" | "soon";
 }
 
-const kutxa: Org = { name: same("LABORAL Kutxa") };
+const kutxa: Org = {
+  name: same("LABORAL Kutxa"),
+  logo: { src: "/icons/laboral-kutxa.png", className: "org-kutxa" },
+  wordmark: true,
+};
+const morganStanley: Org = {
+  name: same("Morgan Stanley"),
+  logo: { src: "/icons/morgan-stanley.svg", className: "org-ms" },
+  wordmark: true,
+};
+const afi: Org = {
+  name: same("Afi"),
+  logo: { src: "/icons/afi.svg", className: "org-afi" },
+  wordmark: true,
+};
 const ikerlan: Org = {
   name: same("Ikerlan"),
   logo: { src: "/icons/ikerlan-wordmark.png", className: "org-ikerlan" },
@@ -63,7 +77,7 @@ export const experience: Entry[] = [
   {
     dates: { en: "04/2026 – present", es: "04/2026 – actualidad" },
     title: { en: "Public Markets Front Office", es: "Front Office de Mercados Públicos" },
-    org: kutxa,
+    orgs: [kutxa],
     desc: {
       en: "Discretionary portfolio management, asset allocation, and quantitative research for strategy development and market analysis.",
       es: "Gestión discrecional de carteras, asset allocation y quantitative research para desarrollar estrategias y analizar el mercado.",
@@ -73,7 +87,7 @@ export const experience: Entry[] = [
   {
     dates: same("09/2025 – 03/2026"),
     title: { en: "MLOps Engineer for financial AI models", es: "MLOps Engineer para modelos de IA financiera" },
-    org: kutxa,
+    orgs: [kutxa],
     desc: {
       en: "Internship and master’s thesis. Corporate bond and asset allocation models in production.",
       es: "Prácticas y TFM. Modelos de renta fija privada y asset allocation en producción.",
@@ -82,7 +96,7 @@ export const experience: Entry[] = [
   {
     dates: same("10/2024 – 07/2025"),
     title: { en: "Prompt injections against LLMs", es: "Prompt injections contra LLM" },
-    org: ikerlan,
+    orgs: [ikerlan],
     desc: {
       en: "Research internship on language model security.",
       es: "Prácticas de investigación en seguridad de modelos de lenguaje.",
@@ -94,7 +108,7 @@ export const experience: Entry[] = [
       en: "Adversarial examples against Openpilot in CARLA",
       es: "Ejemplos adversarios contra Openpilot en CARLA",
     },
-    org: ikerlan,
+    orgs: [ikerlan],
     desc: {
       en: "Internship and bachelor’s thesis on autonomous driving security.",
       es: "Prácticas de grado y TFG sobre seguridad en conducción autónoma.",
@@ -106,12 +120,29 @@ export const education: Entry[] = [
   {
     dates: { en: "Coming soon", es: "Próximamente" },
     title: { en: "CFA® Program", es: "Programa CFA®" },
-    org: {
-      name: same("CFA Institute"),
-      logo: { src: "/icons/cfa.svg", className: "org-cfa" },
-      wordmark: true,
-    },
+    orgs: [
+      {
+        name: same("CFA Institute"),
+        logo: { src: "/icons/cfa.svg", className: "org-cfa" },
+        wordmark: true,
+      },
+    ],
     state: "soon",
+  },
+  {
+    dates: same("2026"),
+    title: { en: "MiFID II training", es: "Formación MiFID II" },
+    orgs: [kutxa, morganStanley],
+  },
+  {
+    dates: same("2026"),
+    title: { en: "Asset Allocation training", es: "Formación en Asset Allocation" },
+    orgs: [morganStanley, afi],
+  },
+  {
+    dates: same("2026"),
+    title: { en: "Bank accounting training (42\u00a0h)", es: "Formación en contabilidad bancaria (42\u00a0h)" },
+    orgs: [kutxa],
   },
   {
     dates: same("09/2024 – 03/2026"),
@@ -119,11 +150,13 @@ export const education: Entry[] = [
       en: "Master in Data Analysis, Cybersecurity and Cloud Computing",
       es: "Máster en Análisis de Datos, Ciberseguridad y Computación en la Nube",
     },
-    org: {
-      name: same("Mondragon Unibertsitatea"),
-      logo: { src: "/icons/mondragon.png", className: "org-mu" },
-      wordmark: true,
-    },
+    orgs: [
+      {
+        name: same("Mondragon Unibertsitatea"),
+        logo: { src: "/icons/mondragon.png", className: "org-mu" },
+        wordmark: true,
+      },
+    ],
   },
   {
     dates: same("09/2019 – 06/2024"),
@@ -131,10 +164,12 @@ export const education: Entry[] = [
       en: "BSc in Computer Engineering, Management and Information Systems",
       es: "Grado en Ingeniería Informática de Gestión y Sistemas de Información",
     },
-    org: {
-      name: { en: "University of the Basque Country", es: "Universidad del País Vasco" },
-      logo: { src: "/icons/upv-ehu.svg", className: "org-ehu" },
-    },
+    orgs: [
+      {
+        name: { en: "University of the Basque Country", es: "Universidad del País Vasco" },
+        logo: { src: "/icons/upv-ehu.svg", className: "org-ehu" },
+      },
+    ],
   },
 ];
 

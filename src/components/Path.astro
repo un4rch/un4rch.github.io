@@ -28,14 +28,14 @@ const columns = [
                 <span class:list={["when", e.state === "soon" && "soon"]} data-es={e.dates.es}>{e.dates.en}</span>
                 <h4 data-es={e.title.es}>{e.title.en}</h4>
                 <p class="org">
-                  {e.org.logo && (
-                    <img
-                      class:list={["org-logo", e.org.logo.className]}
-                      src={e.org.logo.src}
-                      alt={e.org.wordmark ? e.org.name.en : ""}
-                    />
-                  )}
-                  {!e.org.wordmark && <span data-es={e.org.name.es}>{e.org.name.en}</span>}
+                  {e.orgs.map(({ name, logo, wordmark }) => (
+                    <>
+                      {logo && (
+                        <img class:list={["org-logo", logo.className]} src={logo.src} alt={wordmark ? name.en : ""} />
+                      )}
+                      {!wordmark && <span data-es={name.es}>{name.en}</span>}
+                    </>
+                  ))}
                 </p>
                 {e.desc && <p class="desc" data-es={e.desc.es}>{e.desc.en}</p>}
               </article>
