@@ -1,16 +1,132 @@
 ---
-// 03 · Projects: interactive editorial showcase mutating the unified 3D manifold.
+// 02 · Projects: both in one pinned scene, drawn by the particle stage (stage/journey.ts).
+// The scroll tells one after the other and the list goes straight to either of them (scripts/projects.ts).
+// Master's thesis: ad hoc models -> one pipeline -> both runs at the same scale.
+// Bachelor's thesis: the pipeline opens into a road and the visitor puts the patch on the truck.
+import { projects, type L10n } from "../data/profile";
+
+const steps: { key: "problem" | "method" | "result"; name: L10n }[] = [
+  { key: "problem", name: { en: "Problem", es: "Problema" } },
+  { key: "method", name: { en: "Method", es: "Método" } },
+  { key: "result", name: { en: "Result", es: "Resultado" } },
+];
+/** Same places as the beads in beadAt() of shaders.ts, in % of the drawing area. */
+const stages = ["Repos", "DevOps", "Azure ML", "MLflow", "Teradata"].map((name, i) => ({
+  name,
+  left: 50 + (i * 0.5 - 1) * 0.8333 * 0.94 * 50,
+}));
+/** Months to % of the drawing area: the whole axis is the 4 months of the first run. */
+const month = (m: number): number => 3 + (94 * m) / 4;
 ---
 
-<section id="projects">
-  <div class="reveal">
-    <span class="kicker" data-es="03 · Proyectos">03 · Projects</span>
-    <h2 data-es="Investigación aplicada">Applied research</h2>
-  </div>
-  <div class="proj-grid reveal" style="--d:80ms">
-    <div class="proj-list" id="proj-list"></div>
-    <div class="stage-slot interactive" id="anchor-projects" role="region" aria-label="Interactive 3D project model">
-      <span class="slot-caption" id="proj-caption"></span>
+<section id="projects" data-active="0">
+  <div class="proj-pin">
+    <div class="proj-copy">
+      <div class="proj-title">
+        <span class="kicker" data-es="02 · Proyectos">02 · Projects</span>
+        <h2 data-es="Investigación aplicada">Applied research</h2>
+      </div>
+      <div class="proj-list">
+        {
+          projects.map((project, n) => (
+            <article class:list={["proj-row", n === 0 && "active"]}>
+              <h3>
+                <button
+                  class="proj-trigger"
+                  type="button"
+                  id={`proj-${n}`}
+                  aria-expanded={n === 0 ? "true" : "false"}
+                  aria-controls={`proj-body-${n}`}
+                >
+                  <span class="proj-meta">
+                    {String(n + 1).padStart(2, "0")} · <span data-es={project.tag.es}>{project.tag.en}</span>
+                  </span>
+                  <span class="proj-name" data-es={project.title.es}>
+                    {project.title.en}
+                  </span>
+                </button>
+              </h3>
+              <div class="proj-body" id={`proj-body-${n}`} role="region" aria-labelledby={`proj-${n}`}>
+                <div class="proj-inner">
+                  <dl>
+                    {steps.map(({ key, name }, i) => (
+                      <div>
+                        <dt data-es={name.es}>{name.en}</dt>
+                        <dd>
+                          <span class="clause" data-beat={i} data-es={project[key].es}>
+                            {project[key].en}
+                          </span>
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <div class="proj-foot">
+                    <a
+                      class="btn"
+                      href={project.href}
+                      target="_blank"
+                      rel="noopener"
+                      data-es={`${project.link.es} →`}
+                    >
+                      {project.link.en} →
+                    </a>
+                    <span class="proj-stack">{project.stack.join(" · ")}</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+          ))
+        }
+      </div>
     </div>
+
+    <div class="proj-stage">
+      <div class="thesis" aria-hidden="true">
+        {stages.map(({ name, left }) => <span class="pipe-label" style={`left:${left}%`}>{name}</span>)}
+        <div class="race">
+          <div class="run run-first">
+            <span class="run-name" data-es="Primer modelo">First model</span>
+            <i class="run-bar"></i>
+            <span class="run-end" data-es="En producción: 4 meses">In production: 4 months</span>
+          </div>
+          <div class="run run-second">
+            <span class="run-name" data-es="Segundo modelo">Second model</span>
+            <i class="run-bar"></i>
+            <span class="run-end" data-es="En producción: 3 semanas">In production: 3 weeks</span>
+          </div>
+          <div class="axis">
+            {
+              [0, 1, 2, 3, 4].map((m) => (
+                <span style={`left:${month(m)}%`} data-es={m === 4 ? "4 meses" : m}>
+                  {m === 4 ? "4 months" : m}
+                </span>
+              ))
+            }
+            <i class="axis-now"></i>
+          </div>
+        </div>
+      </div>
+      <div class="road"></div>
+      <div class="patch-dock">
+        <div class="patch-tray"></div>
+        <p>
+          <strong class="when-off" data-es="Arrastra el parche al camión">Drag the patch onto the truck</strong>
+          <strong class="when-on" data-es="Toca el parche para quitarlo">Tap the patch to take it off</strong>
+          <span data-es="Ilustración del ataque, no la salida real del modelo">
+            Illustration of the attack, not real model output
+          </span>
+        </p>
+      </div>
+    </div>
+
+    <div class="hud" aria-hidden="true">
+      <i></i><i></i><i></i><i></i>
+      <span class="hud-seen" data-es="modelo: camión delante">model: truck ahead</span>
+      <span class="hud-missed" data-es="modelo: vía libre">model: clear road</span>
+    </div>
+    <button class="patch" type="button" aria-pressed="false">
+      <canvas aria-hidden="true"></canvas>
+      <span class="sr-only" data-es="Parche adversario sobre el camión">Adversarial patch on the truck</span>
+    </button>
   </div>
 </section>

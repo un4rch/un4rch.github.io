@@ -1,60 +1,122 @@
 ---
-// 04 · Path: dual editorial timelines (experience, education) framing the central slim 3D helix.
-import { education, experience, languages } from "../data/profile";
+// 04 · Path: every stage beside its bar, all of them on the same time axis, so the real durations
+// and what overlapped can be seen at once. The particle stage draws the bars (stage/timeline.ts).
+import { education, experience, languages, type Entry } from "../data/profile";
 
-const columns = [
-  { title: { en: "Experience", es: "Experiencia" }, entries: experience, delay: 0 },
-  { title: { en: "Education", es: "Formación" }, entries: education, delay: 60 },
-];
+const date = new Date();
+const today = date.getFullYear() + (date.getMonth() + date.getDate() / 31) / 12;
+/** "09/2025" to years. */
+const at = (text: string): number => {
+  const [month, year] = text.split("/").map(Number);
+  return year + (month - 1) / 12;
+};
+
+interface Span {
+  from: number;
+  to: number;
+  /** year: only the year is known. */
+  kind: "done" | "now" | "year" | "soon";
+}
+const END = today + 0.5;
+function span({ dates, state }: Entry): Span {
+  if (state === "soon") return { from: today + 0.03, to: END, kind: "soon" };
+  const [from, to] = dates.en.match(/\d{2}\/\d{4}/g) ?? [];
+  if (!from) return { from: Number(dates.en), to: Math.min(Number(dates.en) + 1, today), kind: "year" };
+  if (!to && /[^\d/]/.test(dates.en)) return { from: at(from), to: today, kind: "now" };
+  // A single month: from its first day to its last
+  return { from: at(from), to: Math.min(at(to ?? from) + 1 / 12, today), kind: "done" };
+}
+
+const groups = [
+  { title: { en: "Experience", es: "Experiencia" }, entries: experience },
+  { title: { en: "Education", es: "Formación" }, entries: education },
+].map((group) => ({ ...group, entries: group.entries.map((e) => ({ ...e, span: span(e) })) }));
+
+const START = Math.min(...groups.flatMap((g) => g.entries.map((e) => e.span.from)));
+/** Share of the axis, 0–1. */
+const place = (year: number): number => Number(((year - START) / (END - START)).toFixed(5));
+const percent = (year: number): string => `${(place(year) * 100).toFixed(3)}%`;
+const years = Array.from({ length: Math.ceil(END - START) }, (_, i) => Math.ceil(START) + i).filter(
+  (y) => y < END && Math.abs(y - today) > 0.35,
+);
 ---
 
 <section id="path">
-  <div class="reveal">
-    <span class="kicker" data-es="04 · Experiencia y formación">04 · Experience &amp; education</span>
-    <h2 data-es="Trayectoria">Path</h2>
-  </div>
-  <div class="path-grid">
-    {
-      columns.map(({ title, entries, delay }, col) => (
-        <div>
-          <h3 class="col-title" data-es={title.es}>{title.en}</h3>
-          <div class="timeline">
-            <div class="tl-fill" aria-hidden="true" />
-            {entries.map((e, i) => (
+  <div class="path-pin">
+    <div class="path-head">
+      <div>
+        <span class="kicker" data-es="04 · Experiencia y formación">04 · Experience &amp; education</span>
+        <h2 data-es="Trayectoria">Path</h2>
+      </div>
+      <p class="path-legend">
+        <span class="tone-tech" data-es="Tecnología">Technology</span>
+        <span class="tone-markets" data-es="Mercados">Markets</span>
+      </p>
+    </div>
+
+    <div class="path-table" data-start={START} data-end={END} data-now={place(today)}>
+      <div class="path-chart" aria-hidden="true">
+        {years.map((y) => <span class="path-year" style={`left:${percent(y)}`}>{y}</span>)}
+        <i class="path-band"><b></b></i>
+        <i class="path-now" style={`left:${percent(today)}`}><b data-es="Hoy">Today</b></i>
+      </div>
+      {
+        groups.map(({ title, entries }) => (
+          <div class="path-group">
+            <h3 class="path-title" data-es={title.es}>
+              {title.en}
+            </h3>
+            {entries.map((e) => (
               <article
-                class:list={["tl-item", "reveal", e.state && `is-${e.state}`]}
-                style={`--d:${delay + i * 90}ms`}
+                class="path-row"
+                data-from={place(e.span.from)}
+                data-to={place(e.span.to)}
+                data-kind={e.span.kind}
+                data-tone={e.tone}
+                data-months={e.span.kind === "done" || e.span.kind === "now" ? Math.round((e.span.to - e.span.from) * 12) : null}
               >
-                <span class:list={["when", e.state === "soon" && "soon"]} data-es={e.dates.es}>{e.dates.en}</span>
-                <h4 data-es={e.title.es}>{e.title.en}</h4>
-                <p class="org">
-                  {e.orgs.map(({ name, logo, wordmark }) => (
-                    <>
-                      {logo && (
-                        <img class:list={["org-logo", logo.className]} src={logo.src} alt={wordmark ? name.en : ""} />
-                      )}
-                      {!wordmark && <span data-es={name.es}>{name.en}</span>}
-                    </>
-                  ))}
-                </p>
-                {e.desc && <p class="desc" data-es={e.desc.es}>{e.desc.en}</p>}
+                <div class="path-info">
+                  <h4 data-es={e.title.es}>{e.title.en}</h4>
+                  <p class="path-meta">
+                    <span class:list={["when", e.state === "soon" && "soon"]} data-es={e.dates.es}>
+                      {e.dates.en}
+                    </span>
+                    {e.orgs.map(({ name, logo, wordmark }) => (
+                      <>
+                        {logo && (
+                          <img class:list={["org-logo", logo.className]} src={logo.src} alt={wordmark ? name.en : ""} />
+                        )}
+                        {!wordmark && <span data-es={name.es}>{name.en}</span>}
+                      </>
+                    ))}
+                  </p>
+                </div>
+                <div class="path-track" style={`--from:${percent(e.span.from)};--to:${percent(e.span.to)}`}>
+                  {e.desc && (
+                    <p class="path-desc" data-es={e.desc.es}>
+                      {e.desc.en}
+                    </p>
+                  )}
+                  <i class="path-bar" />
+                </div>
               </article>
             ))}
           </div>
-          {col === 1 && (
-            <div class="lang-block reveal">
-              <h3 class="col-title" data-es="Idiomas">Languages</h3>
-              {languages.map(({ name, level, cefr }) => (
-                <div class="lang-row" style={`--fill:${(cefr / 6) * 100}%`}>
-                  <span data-es={name.es}>{name.en}</span>
-                  <span class="lang-level" data-es={level.es}>{level.en}</span>
-                  <i class="lang-bar" aria-hidden="true" />
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      ))
-    }
+        ))
+      }
+    </div>
+
+    <div class="path-langs reveal">
+      <h3 class="path-title" data-es="Idiomas">Languages</h3>
+      {
+        languages.map(({ name, level, cefr }) => (
+          <div class="lang-row" style={`--fill:${(cefr / 6) * 100}%`}>
+            <span data-es={name.es}>{name.en}</span>
+            <span class="lang-level" data-es={level.es}>{level.en}</span>
+            <i class="lang-bar" aria-hidden="true" />
+          </div>
+        ))
+      }
+    </div>
   </div>
 </section>

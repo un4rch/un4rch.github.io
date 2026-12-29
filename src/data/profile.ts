@@ -21,20 +21,44 @@ export const summary: L10n = {
   es: "Ingeniero informático en el Front Office de Mercados Públicos de LABORAL Kutxa. Antes llevé modelos de IA financiera a producción en la misma entidad e investigué seguridad de la IA en Ikerlan.",
 };
 
-/** Longer, first-person version for the website. */
-export const bio: L10n[] = [
-  {
-    en: "I work in the Public Markets Front Office at LABORAL Kutxa, on discretionary portfolio management, asset allocation and quantitative research.",
-    es: "Trabajo en el Front Office de Mercados Públicos de LABORAL Kutxa, en gestión discrecional de carteras, asset allocation y quantitative research.",
-  },
-  {
-    en: "I came to markets from technology. I studied computer engineering, researched AI security at Ikerlan and then took corporate bond and asset allocation models into production.",
-    es: "Llegué a los mercados desde la tecnología. Estudié ingeniería informática, investigué seguridad de la IA en Ikerlan y después llevé a producción modelos de renta fija privada y asset allocation.",
-  },
-  {
-    en: "Today I use all three to develop strategies and analyse the market.",
-    es: "Hoy uso las tres cosas para desarrollar estrategias y analizar el mercado.",
-  },
+/**
+ * Longer, first-person version for the website: paragraphs split into clauses, which light up with
+ * the scroll. Clauses 1 to 3 go with the streams of the stage (BEATS in journey.ts).
+ */
+export const bio: L10n[][] = [
+  [
+    {
+      en: "I work in the Public Markets Front Office at LABORAL Kutxa, on discretionary portfolio management, asset allocation and quantitative research.",
+      es: "Trabajo en el Front Office de Mercados Públicos de LABORAL Kutxa, en gestión discrecional de carteras, asset allocation y quantitative research.",
+    },
+  ],
+  [
+    {
+      en: "I came to markets from technology. I studied computer engineering,",
+      es: "Llegué a los mercados desde la tecnología. Estudié ingeniería informática,",
+    },
+    {
+      en: "researched AI security at Ikerlan",
+      es: "investigué seguridad de la IA en Ikerlan",
+    },
+    {
+      en: "and then took corporate bond and asset allocation models into production.",
+      es: "y después llevé a producción modelos de renta fija privada y asset allocation.",
+    },
+  ],
+  [
+    {
+      en: "Today I use all three to develop strategies and analyse the market.",
+      es: "Hoy uso las tres cosas para desarrollar estrategias y analizar el mercado.",
+    },
+  ],
+];
+
+/** Same order as the streams in journey.ts. */
+export const streams: { year: number; label: L10n }[] = [
+  { year: 2019, label: { en: "Engineering", es: "Ingeniería" } },
+  { year: 2024, label: { en: "AI", es: "IA" } },
+  { year: 2025, label: { en: "Markets", es: "Mercados" } },
 ];
 
 interface Org {
@@ -50,6 +74,8 @@ export interface Entry {
   orgs: Org[];
   desc?: L10n;
   state?: "now" | "soon";
+  /** Colour of its bar in Path: cold for technology, warm for markets. */
+  tone: "tech" | "both" | "markets";
 }
 
 const kutxa: Org = {
@@ -75,6 +101,7 @@ const ikerlan: Org = {
 
 export const experience: Entry[] = [
   {
+    tone: "markets",
     dates: { en: "04/2026 – present", es: "04/2026 – actualidad" },
     title: { en: "Public Markets Front Office", es: "Front Office de Mercados Públicos" },
     orgs: [kutxa],
@@ -85,6 +112,7 @@ export const experience: Entry[] = [
     state: "now",
   },
   {
+    tone: "both",
     dates: same("09/2025 – 03/2026"),
     title: { en: "MLOps Engineer for financial AI models", es: "MLOps Engineer para modelos de IA financiera" },
     orgs: [kutxa],
@@ -94,6 +122,7 @@ export const experience: Entry[] = [
     },
   },
   {
+    tone: "tech",
     dates: same("10/2024 – 07/2025"),
     title: { en: "Prompt injections against LLMs", es: "Prompt injections contra LLM" },
     orgs: [ikerlan],
@@ -103,6 +132,7 @@ export const experience: Entry[] = [
     },
   },
   {
+    tone: "tech",
     dates: same("02/2024 – 07/2024"),
     title: {
       en: "Adversarial examples against Openpilot in CARLA",
@@ -118,6 +148,7 @@ export const experience: Entry[] = [
 
 export const education: Entry[] = [
   {
+    tone: "markets",
     dates: { en: "Coming soon", es: "Próximamente" },
     title: { en: "CFA® Program", es: "Programa CFA®" },
     orgs: [
@@ -130,21 +161,25 @@ export const education: Entry[] = [
     state: "soon",
   },
   {
-    dates: same("2026"),
+    tone: "markets",
+    dates: same("12/2026"),
     title: { en: "MiFID II training", es: "Formación MiFID II" },
     orgs: [kutxa, morganStanley],
   },
   {
-    dates: same("2026"),
+    tone: "markets",
+    dates: same("10/2026"),
     title: { en: "Asset Allocation training", es: "Formación en Asset Allocation" },
     orgs: [morganStanley, afi],
   },
   {
-    dates: same("2026"),
+    tone: "markets",
+    dates: same("05/2026 – 07/2026"),
     title: { en: "Bank accounting training (42\u00a0h)", es: "Formación en contabilidad bancaria (42\u00a0h)" },
     orgs: [kutxa],
   },
   {
+    tone: "tech",
     dates: same("09/2024 – 03/2026"),
     title: {
       en: "Master in Data Analysis, Cybersecurity and Cloud Computing",
@@ -159,6 +194,7 @@ export const education: Entry[] = [
     ],
   },
   {
+    tone: "tech",
     dates: same("09/2019 – 06/2024"),
     title: {
       en: "BSc in Computer Engineering, Management and Information Systems",
@@ -182,6 +218,8 @@ export const languages: { name: L10n; level: L10n; cefr: number }[] = [
 
 export interface Project {
   tag: L10n;
+  /** Short form, for the signs of the tools. */
+  short: L10n;
   stack: string[];
   href: string;
   link: L10n;
@@ -194,6 +232,7 @@ export interface Project {
 export const projects: Project[] = [
   {
     tag: { en: "Master’s thesis", es: "TFM" },
+    short: { en: "MSc thesis", es: "TFM" },
     stack: ["Python", "Azure ML", "MLflow", "Teradata"],
     href: "https://presentacion-tfm.vercel.app/",
     link: { en: "View presentation", es: "Ver presentación" },
@@ -213,6 +252,7 @@ export const projects: Project[] = [
   },
   {
     tag: { en: "Bachelor’s thesis", es: "TFG" },
+    short: { en: "BSc thesis", es: "TFG" },
     stack: ["Python", "PyTorch", "ONNX", "CARLA"],
     href: "https://github.com/un4rch/openpilot_AdvExamples",
     link: { en: "View code", es: "Ver código" },
@@ -232,9 +272,17 @@ export const projects: Project[] = [
   },
 ];
 
-/** Same order as SKILL_PEAKS in portfolio.ts. */
-export const skills: { area: L10n; text: L10n }[] = [
+/** Same order as PEAKS in stage/terrain.ts. */
+export const skills: {
+  id: string;
+  area: L10n;
+  text: L10n;
+  /** Jobs and projects of this page where it was put to use; `project` opens that one in Projects. */
+  where: { title: L10n; href: string; project?: number }[];
+}[] = [
   {
+    id: "finance",
+    where: [{ title: experience[0].title, href: "#path" }],
     area: { en: "Finance", es: "Finanzas" },
     text: {
       en: "Discretionary portfolio management, asset allocation, quantitative research, stock picking, technical, fundamental and macro analysis, risk management",
@@ -242,6 +290,12 @@ export const skills: { area: L10n; text: L10n }[] = [
     },
   },
   {
+    id: "ai",
+    where: [
+      { title: projects[0].title, href: "#projects", project: 0 },
+      { title: projects[1].title, href: "#projects", project: 1 },
+      { title: experience[2].title, href: "#path" },
+    ],
     area: { en: "Artificial Intelligence", es: "Inteligencia Artificial" },
     text: {
       en: "Agentic coding, machine learning and deep learning models, MLOps, LLM security, adversarial attacks",
@@ -249,6 +303,8 @@ export const skills: { area: L10n; text: L10n }[] = [
     },
   },
   {
+    id: "engineering",
+    where: [{ title: projects[0].title, href: "#projects", project: 0 }],
     area: { en: "Engineering", es: "Ingeniería" },
     text: {
       en: "Programming, software architecture, data pipelines, CI/CD, cloud, model governance",
@@ -256,6 +312,8 @@ export const skills: { area: L10n; text: L10n }[] = [
     },
   },
   {
+    id: "maths",
+    where: [],
     area: { en: "Mathematics", es: "Matemáticas" },
     text: {
       en: "Probability, statistics, regression and time series, optimisation",
@@ -264,17 +322,18 @@ export const skills: { area: L10n; text: L10n }[] = [
   },
 ];
 
-export const stack: { name: string; icon: string }[] = [
-  { name: "Bloomberg", icon: "bloomberg" },
-  { name: "Python", icon: "python" },
-  { name: "SQL", icon: "database" },
-  { name: "PyTorch", icon: "pytorch" },
-  { name: "scikit-learn", icon: "scikit-learn" },
-  { name: "XGBoost", icon: "xgboost" },
-  { name: "ONNX", icon: "onnx" },
-  { name: "Azure ML", icon: "azure-ml" },
-  { name: "Azure DevOps", icon: "azure-devops" },
-  { name: "MLflow", icon: "mlflow" },
-  { name: "Teradata", icon: "teradata" },
-  { name: "Git", icon: "git" },
+/** `area`: id of the skill it belongs to. */
+export const stack: { name: string; icon: string; area: string }[] = [
+  { name: "Bloomberg", icon: "bloomberg", area: "finance" },
+  { name: "Python", icon: "python", area: "engineering" },
+  { name: "SQL", icon: "database", area: "engineering" },
+  { name: "PyTorch", icon: "pytorch", area: "ai" },
+  { name: "scikit-learn", icon: "scikit-learn", area: "ai" },
+  { name: "XGBoost", icon: "xgboost", area: "ai" },
+  { name: "ONNX", icon: "onnx", area: "ai" },
+  { name: "Azure ML", icon: "azure-ml", area: "ai" },
+  { name: "Azure DevOps", icon: "azure-devops", area: "engineering" },
+  { name: "MLflow", icon: "mlflow", area: "ai" },
+  { name: "Teradata", icon: "teradata", area: "engineering" },
+  { name: "Git", icon: "git", area: "engineering" },
 ];

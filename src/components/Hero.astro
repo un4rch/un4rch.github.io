@@ -1,21 +1,40 @@
 ---
-// 00 · Hero section: portrait with teal halo, serif intro, rotating role, animated CTAs & scroll cue.
+// 00 · Hero. Three layers: the name, the portrait (drawn by the WebGL stage over the name) and the copy.
+// The pinned scroll takes the portrait apart (stage/journey.ts); --leave goes from 0 to 1 with it.
+import { getImage } from "astro:assets";
+import portrait from "../assets/portrait.png";
 import { cvPath } from "../data/profile";
+
+const photo = await getImage({ src: portrait, format: "webp", quality: 86 });
+const letters = (word: string) => [...word];
 ---
 
 <section class="hero" id="top">
-  <div class="hero-stage" id="hero-stage">
-    <div class="portrait-wrap">
-      <img
-        class="portrait"
-        src="/images/portrait.png"
-        alt="Unai Elorriaga Aramburu"
-        decoding="async"
-        fetchpriority="high"
-      />
+  <div class="hero-back">
+    <h1 class="sr-only" data-es="Soy Unai Elorriaga Aramburu,">I&rsquo;m Unai Elorriaga Aramburu,</h1>
+    <div class="hero-name">
+      <span class="nm nm-first" aria-hidden="true">
+        <small data-es="Soy">I&rsquo;m</small>
+        {letters("Unai").map((l, i) => <b style={`--i:${i}`}>{l}</b>)}
+      </span>
+      <div class="hero-gap">
+        <img
+          class="portrait"
+          src={photo.src}
+          width={portrait.width}
+          height={portrait.height}
+          alt="Unai Elorriaga Aramburu"
+          fetchpriority="high"
+        />
+      </div>
+      <span class="nm nm-last" aria-hidden="true">
+        {letters("Elorriaga").map((l, i) => <b style={`--i:${i + 4}`}>{l}</b>)}
+      </span>
     </div>
+  </div>
+  <div class="hero-front">
     <div class="hero-copy">
-      <h1 data-es="Soy Unai Elorriaga Aramburu,">I&rsquo;m Unai Elorriaga Aramburu,</h1>
+      <p class="nm-second" aria-hidden="true">Aramburu,</p>
       <div class="role"><span id="roleText">QUANTITATIVE FINANCE.</span></div>
       <div class="ctas">
         <a class="btn primary cv" href={cvPath("en")} download>Download CV</a>
@@ -23,8 +42,8 @@ import { cvPath } from "../data/profile";
         <a class="btn" href="#contact" data-es="Contactar">Get in touch</a>
       </div>
     </div>
-  </div>
-  <div class="scroll-cue" aria-hidden="true">
-    <span data-es="Desliza">Scroll</span><i></i>
+    <div class="scroll-cue" aria-hidden="true">
+      <span data-es="Desliza">Scroll</span><i></i>
+    </div>
   </div>
 </section>

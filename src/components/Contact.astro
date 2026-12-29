@@ -1,9 +1,22 @@
 ---
-// 06 · Contact: true 50%/50% geometric center inside the 3D orbital halo + production footer.
+// 06 · Contact: the particles form the portrait again (stage/journey.ts), looking at the text.
+import { getImage } from "astro:assets";
+import portrait from "../assets/portrait.png";
 import { contact, cvPath } from "../data/profile";
+
+const photo = await getImage({ src: portrait, format: "webp", quality: 86 });
 ---
 
 <section id="contact">
+  <img
+    class="contact-photo"
+    src={photo.src}
+    width={portrait.width}
+    height={portrait.height}
+    alt=""
+    loading="lazy"
+    draggable="false"
+  />
   <div class="contact-box reveal">
     <span class="kicker" data-es="06 · Contacto">06 · Contact</span>
     <h2 data-es="Hablemos.">Let&rsquo;s talk.</h2>

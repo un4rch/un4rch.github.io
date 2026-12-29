@@ -4,6 +4,8 @@ import "@fontsource-variable/playfair-display/wght-italic.css";
 import "@fontsource/dancing-script/700.css";
 import "@fontsource-variable/inter";
 import "../styles/global.css";
+import { getImage } from "astro:assets";
+import portrait from "../assets/portrait.png";
 
 interface Props {
   title?: string;
@@ -15,7 +17,9 @@ const {
   description = "Portfolio of Unai Elorriaga Aramburu — Quantitative Finance, data analysis, and production engineering.",
 } = Astro.props;
 
-const ogImage = new URL("/images/portrait.png", Astro.site ?? "https://un4rch.github.io").toString();
+const icon = await getImage({ src: portrait, format: "png", width: 96 });
+const card = await getImage({ src: portrait, format: "jpeg", width: 1152 });
+const ogImage = new URL(card.src, Astro.site ?? "https://un4rch.github.io").toString();
 ---
 
 <!doctype html>
@@ -33,7 +37,15 @@ const ogImage = new URL("/images/portrait.png", Astro.site ?? "https://un4rch.gi
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
 
-    <link rel="icon" type="image/png" href="/images/portrait.png" />
+    <link rel="icon" type="image/png" href={icon.src} />
+    <script is:inline>
+      // Hides the plain portrait before the first paint when the WebGL stage is going to draw it.
+      // The stage removes the class; if it never starts, the timer does.
+      if ("WebGL2RenderingContext" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        document.documentElement.classList.add("gl-wait");
+        setTimeout(() => document.documentElement.classList.remove("gl-wait"), 6000);
+      }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -45,7 +57,7 @@ const ogImage = new URL("/images/portrait.png", Astro.site ?? "https://un4rch.gi
   <body>
     <a class="skip" href="#main-content" data-es="Saltar al contenido">Skip to content</a>
     <div id="ambient" aria-hidden="true"></div>
-    <canvas id="stage" aria-hidden="true"></canvas>
+    <canvas id="journey" aria-hidden="true"></canvas>
     <slot />
   </body>
 </html>

@@ -1,41 +1,83 @@
 ---
-// 05 · Skills: interactive 3D Skill Surface slot + cross-hover competence list + tool stack.
-import { skills, stack } from "../data/profile";
+// 05 · Skills: one peak per area. The list or the scroll take the camera to each of them
+// (stage/journey.ts), where its tools stand on the slope.
+import { projects, skills, stack } from "../data/profile";
+
+const areas = skills.map((skill) => ({
+  ...skill,
+  tools: stack
+    .filter(({ area }) => area === skill.id)
+    .map((tool) => ({ ...tool, usedIn: projects.filter((p) => p.stack.includes(tool.name)).map((p) => p.short) })),
+}));
 ---
 
-<section id="skills">
-  <div class="reveal">
-    <span class="kicker" data-es="05 · Competencias y stack">05 · Skills &amp; stack</span>
-    <h2 data-es="Superficie de competencias">Skill surface</h2>
-  </div>
-  <div class="skills-grid reveal" style="--d:80ms">
-    <div class="stage-slot interactive" id="anchor-skills" role="region" aria-label="Interactive 3D skill surface">
-      <span class="slot-caption" data-es="Arrastra para rotar · pasa por cada área">
-        Drag to rotate · hover any area
-      </span>
-    </div>
-    <div class="skills-list">
-      {
-        skills.map(({ area, text }, i) => (
-          <div class="skill" data-peak={i} tabindex="0">
-            <h3 data-es={area.es}>{area.en}</h3>
-            <p data-es={text.es}>{text.en}</p>
-          </div>
-        ))
-      }
-      <div class="stack-block">
-        <h3 class="col-title">Stack</h3>
-        <div class="chips">
-          {
-            stack.map((s) => (
-              <span class="chip">
-                <img class="lg" src={`/icons/${s.icon}.svg`} alt="" />
-                {s.name}
-              </span>
-            ))
-          }
-        </div>
+<section id="skills" data-active="0">
+  <div class="skills-pin">
+    <div class="skills-copy">
+      <div class="skills-title">
+        <span class="kicker" data-es="05 · Competencias y stack">05 · Skills &amp; stack</span>
+        <h2 data-es="Superficie de competencias">Skill surface</h2>
+      </div>
+      <div class="skills-list">
+        {
+          areas.map(({ area, text, tools, where }, i) => (
+            <article class:list={["skill-row", i === 0 && "active"]}>
+              <h3>
+                <button
+                  class="skill-trigger"
+                  type="button"
+                  id={`skill-${i}`}
+                  aria-expanded={i === 0 ? "true" : "false"}
+                  aria-controls={`skill-body-${i}`}
+                  data-es={area.es}
+                >
+                  {area.en}
+                </button>
+              </h3>
+              <p class="skill-text" data-es={text.es}>
+                {text.en}
+              </p>
+              <div class="skill-body" id={`skill-body-${i}`} role="region" aria-labelledby={`skill-${i}`}>
+                <div>
+                  {tools.length > 0 && (
+                    <ul class="tools">
+                      {tools.map(({ name, icon, usedIn }) => (
+                        <li class="tool">
+                          <img class="lg" src={`/icons/${icon}.svg`} alt="" />
+                          {name}
+                          {usedIn.map((tag) => (
+                            <small data-es={tag.es}>{tag.en}</small>
+                          ))}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {where.length > 0 && (
+                    <p class="skill-where">
+                      <span data-es="Aplicado en">Put to use in</span>
+                      {where.map(({ title, href, project }) => (
+                        <a href={href} data-project={project} data-es={title.es}>
+                          {title.en}
+                        </a>
+                      ))}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </article>
+          ))
+        }
       </div>
     </div>
+    <div class="skills-stage" aria-hidden="true">
+      <span class="slot-caption" data-es="Arrastra para girar">Drag to rotate</span>
+    </div>
+    {
+      areas.map(({ area }, i) => (
+        <span class="peak-name" data-peak={i} aria-hidden="true" data-es={area.es}>
+          {area.en}
+        </span>
+      ))
+    }
   </div>
 </section>

@@ -1,21 +1,39 @@
 ---
-// 01 · About: short biography + 3D cable where each stage of it joins as a strand.
-import { bio } from "../data/profile";
+// 01 · About: pinned while the scroll brings in one stream of particles per stage of the biography.
+import { bio, streams } from "../data/profile";
+
+let beat = 0;
+const paragraphs = bio.map((clauses) => clauses.map((text) => ({ text, beat: beat++ })));
 ---
 
 <section id="about">
-  <div class="about-grid">
-    <div class="reveal">
-      <span class="kicker" data-es="01 · Sobre mí">01 · About</span>
-      <h2 data-es="De la ingeniería a los mercados">From engineering to markets</h2>
+  <div class="about-pin">
+    <div class="about-copy">
+      <div class="reveal">
+        <span class="kicker" data-es="01 · Sobre mí">01 · About</span>
+        <h2 data-es="De la ingeniería a los mercados">From engineering to markets</h2>
+      </div>
       <div class="about-bio">
-        {bio.map((p) => <p data-es={p.es}>{p.en}</p>)}
+        {
+          paragraphs.map((clauses) => (
+            <p>
+              {clauses.map(({ text, beat }) => (
+                <>
+                  <span class="clause" data-beat={beat} data-es={text.es}>{text.en}</span>{" "}
+                </>
+              ))}
+            </p>
+          ))
+        }
       </div>
     </div>
-    <div class="stage-slot" id="anchor-about" aria-hidden="true">
-      <span class="slot-caption" data-es="Cada etapa suma una disciplina a la anterior">
-        Each stage adds a discipline to the last
-      </span>
-    </div>
+    {
+      streams.map(({ year, label }, i) => (
+        <span class="st-label" data-stream={i} aria-hidden="true">
+          {year} <span data-es={label.es}>{label.en}</span>
+        </span>
+      ))
+    }
+    <span class="st-node" aria-hidden="true"><i></i><span data-es="hoy">today</span></span>
   </div>
 </section>
